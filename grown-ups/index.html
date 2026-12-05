@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<!--
+  For grown-ups, part of Play Corner. © 2026 LeWyna, https://github.com/lewyna25/projects
+  Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+  share and adapt with credit, never for money (no ads, no selling). See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="LeWyna">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>For grown-ups · Play Corner</title>
+<meta name="description" content="What each Play Corner game teaches, how it teaches it, and ideas for playing together.">
+<meta name="theme-color" content="#7fd0ff">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* The menu's sky and hill, with the reading done on white cards. */
+  --sky-top: #7fd0ff;
+  --sky-low: #dff5ff;
+  --grass: #6cc35a;
+  --grass-dark: #4e9a4a;
+  --ink: #2b1a4a;
+  --ink-soft: #5b4a78;
+  --purple: #5a3c8c;
+  --tint: #f4efff;
+  --card: #ffffff;
+  --gold: #ffd23f;
+  --font: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body {
+  min-height: 100vh;
+  font-family: var(--font); font-weight: 400; color: var(--ink);
+  font-size: 18px; line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The scenery stays put behind the scrolling text (a fixed layer, since iPads ignore background-attachment: fixed). */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(150% 55% at 50% 118%, var(--grass) 0 62%, transparent 62.4%),
+    radial-gradient(120% 45% at 15% 112%, var(--grass-dark) 0 60%, transparent 60.4%),
+    linear-gradient(var(--sky-top), var(--sky-low) 70%);
+}
+main {
+  width: 100%; max-width: 820px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 24px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+}
+.back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px 10px 12px; border-radius: 999px;
+  background: rgba(43, 26, 74, 0.84); color: #fff; text-decoration: none;
+  font-size: 18px; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+.back:focus-visible, .play:focus-visible, .jump a:focus-visible, a:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+h1 {
+  font-size: clamp(38px, 7vw, 56px); font-weight: 700; line-height: 1.05; text-align: center;
+  color: #fff; text-shadow: 0 4px 0 var(--purple), 0 8px 18px rgba(43, 26, 74, 0.35);
+  text-wrap: balance;
+}
+.card {
+  background: var(--card); border-radius: 30px; padding: clamp(20px, 4vw, 32px);
+  box-shadow: 0 8px 0 rgba(43, 26, 74, 0.14), 0 18px 32px rgba(43, 26, 74, 0.16);
+}
+.lead p + p { margin-top: 12px; }
+.lead p:first-child { font-size: 21px; font-weight: 500; }
+.jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.jump a {
+  display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px;
+  background: var(--tint); color: var(--ink); text-decoration: none; font-weight: 600;
+}
+.jump img { width: 44px; height: 33px; object-fit: cover; border-radius: 999px; }
+
+.game-info header { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; margin-bottom: 8px; }
+.game-info header img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 20px; display: block; }
+h2 { font-size: 32px; font-weight: 700; line-height: 1.1; }
+.tagline { margin-top: 6px; color: var(--ink-soft); font-weight: 500; }
+.play {
+  display: inline-block; margin-top: 12px; padding: 8px 22px; border-radius: 999px;
+  background: var(--gold); color: var(--ink); text-decoration: none; font-weight: 700;
+  box-shadow: 0 4px 0 #d9a800;
+}
+.play:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9a800; }
+h3 { font-size: 22px; font-weight: 600; color: var(--purple); margin: 22px 0 6px; }
+p + p { margin-top: 10px; }
+ul { padding-left: 1.3em; }
+li + li { margin-top: 6px; }
+li::marker { color: var(--purple); }
+.together { list-style: none; padding: 0; display: grid; gap: 10px; }
+.together li { margin: 0; padding: 12px 16px; border-radius: 18px; background: var(--tint); }
+.together q { font-weight: 600; quotes: '“' '”'; }
+b, strong { font-weight: 600; }
+a { color: var(--purple); }
+
+footer {
+  margin-top: 8px; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.5;
+  color: #fff; text-shadow: 0 1px 2px rgba(30, 60, 30, 0.6); text-wrap: balance;
+}
+footer a { color: #fff; }
+
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  .game-info header { grid-template-columns: 1fr; }
+  .game-info header img { max-width: 320px; }
+  h2 { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Back to the games</a>
+  <h1>For grown-ups</h1>
+
+  <section class="card lead">
+    <p>Play Corner is a small collection of learning games for children who can't read yet, roughly ages 3 to 6.</p>
+    <p>Each game teaches one thing, and the play is built around it. Everything important is spoken aloud or shown as a picture. There are no timers, no scores to lose and no wrong answers, so a child can play alone. The games work best, though, with a grown-up nearby to talk about what's happening. Below you'll find what each game teaches, how it does it, and some ideas for playing together.</p>
+    <nav class="jump" aria-label="Games on this page">
+      <a href="#unicorn-quest"><img src="../unicorn-quest/tile.jpg" alt="" width="44" height="33">Unicorn Quest</a>
+      <!-- games: jump links -->
+      <a href="#about">About these games</a>
+    </nav>
+  </section>
+
+  <section class="card game-info" id="unicorn-quest" aria-labelledby="uq-title">
+    <header>
+      <img src="../unicorn-quest/tile.jpg" alt="A unicorn in a flowery meadow" width="800" height="600">
+      <div>
+        <h2 id="uq-title">Unicorn Quest</h2>
+        <p class="tagline">Counting from 1 to 10 · ages&nbsp;3&nbsp;to&nbsp;6</p>
+        <a class="play" href="../unicorn-quest/">Play</a>
+      </div>
+    </header>
+
+    <h3>What it teaches</h3>
+    <ul>
+      <li><b>Counting objects one by one</b>, saying one number for each thing, up to ten.</li>
+      <li><b>Connecting a spoken number, a written numeral and an amount.</b> "Seven", the figure 7 and seven filled dots all mean the same thing.</li>
+      <li><b>Knowing when to stop.</b> Each goal has an end, and the child sees when it's reached.</li>
+      <li><b>Telling things apart.</b> Only some kinds of treasure count, so the child has to notice which ones they're looking for.</li>
+    </ul>
+
+    <h3>How the game does it</h3>
+    <p>The child drags a unicorn around a meadow to find treasures hidden behind trees, bushes and flowers. Each mission asks for three kinds of treasure, between one and ten of each, and a voice reads the goal aloud: <q>Find two gems, ten flowers and nine mushrooms!</q></p>
+    <p>Each find is counted out loud. Along the bottom of the screen, every kind of treasure has a big numeral and a row of dots that fill up in rows of five, like the ten-frames used in classrooms. That lets a child see seven as "five and two more" instead of counting from one each time. When a goal is reached the voice says it (<q>Nine mushrooms!</q>) and the row gets a tick.</p>
+    <p>The two other kinds of treasure are hidden in the meadow too. Picking them up makes a sparkle but doesn't count, which is gentle practice at sorting.</p>
+
+    <h3>Playing together</h3>
+    <ul class="together">
+      <li>Count along with the voice, holding up a finger for each treasure.</li>
+      <li>Point at the empty dots: <q>How many more mushrooms do we need?</q> Then count the empty dots together.</li>
+      <li>When a treasure that isn't on the list turns up: <q>Is that one of ours?</q></li>
+      <li>At the end, compare: <q>Did we find more flowers or more gems? How do you know?</q></li>
+      <li>Away from the screen, go on a real treasure hunt: <q>Can you find three pine cones and five leaves?</q></li>
+    </ul>
+
+    <h3>Good to know</h3>
+    <ul>
+      <li>Drag the unicorn with a finger. On a computer, the arrow keys work too.</li>
+      <li>The music-box music has its own button at the top, separate from the sound effects.</li>
+      <li>Leaving in the middle of a mission asks first, so a stray tap on the home button won't lose it.</li>
+    </ul>
+  </section>
+
+  <!-- games: sections -->
+
+  <section class="card" id="about" aria-labelledby="about-title">
+    <h2 id="about-title">About these games</h2>
+
+    <h3>Free, with no ads</h3>
+    <p>The games are free and will stay free. There are no ads, no in-app purchases and nothing to sign up for.</p>
+
+    <h3>Privacy</h3>
+    <ul>
+      <li>No accounts, no tracking and no analytics.</li>
+      <li>Anything a game saves, like a finished picture or a game in progress, stays in the browser on this device. Nothing is uploaded. Clearing the browser's data for this site deletes it.</li>
+      <li>The pages load one font from Google Fonts. Nothing else is fetched from anywhere else.</li>
+    </ul>
+
+    <h3>Sound and voice</h3>
+    <p>The games speak using the device's built-in text-to-speech voice. If you hear sound effects but no voice, check that a text-to-speech voice is installed in the device's settings (on Android, search the settings for "text-to-speech"). Each game has a button to turn its sound off.</p>
+
+    <h3>On a tablet</h3>
+    <p>The games are made for tablets, in landscape or portrait, and work on computers and phones too. To open them like an app, choose <b>Add to Home screen</b> (or <b>Install</b>) in your browser's menu while on the Play Corner page.</p>
+
+    <h3>Sharing and credit</h3>
+    <p>Play Corner is made by LeWyna. You're welcome to use the games at home, in a classroom or anywhere else, and to share and adapt them, as long as you give credit and never use them to make money: no ads, no selling and no paid access. They're released under the <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Creative Commons BY-NC-SA 4.0</a> license. The full terms are in the <a href="https://github.com/lewyna25/projects/blob/main/LICENSE">LICENSE</a> file, next to the <a href="https://github.com/lewyna25/projects">source code</a>.</p>
+  </section>
+
+  <footer>Play Corner · © 2026 LeWyna · Free to share and adapt, never for money (CC BY-NC-SA 4.0)</footer>
+</main>
+</body>
+</html>

@@ -89,7 +89,15 @@ h1 {
 footer {
   margin-top: auto; padding-top: 12px; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.5;
   color: #fff; text-shadow: 0 1px 2px rgba(30, 60, 30, 0.6); text-wrap: balance;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
+/* A quiet link for parents and teachers, kept small so it doesn't compete with the game cards. */
+.grown-ups {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px 6px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85); color: var(--ink); text-decoration: none; text-shadow: none;
+  font-size: 15px; font-weight: 600; box-shadow: 0 2px 6px rgba(30, 60, 30, 0.25);
+}
+.grown-ups:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) {
   .cloud, .game { animation: none; }
@@ -110,7 +118,10 @@ footer {
       <span>Unicorn Quest</span>
     </a>
   </nav>
-  <footer>Play Corner · © 2026 LeWyna · Free to share and adapt, never for money (CC BY-NC-SA 4.0)</footer>
+  <footer>
+    <a class="grown-ups" href="grown-ups/"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="8.5" cy="5" r="2.6"/><path d="M4.5 21v-7.5a4 4 0 0 1 8 0V21z"/><circle cx="17" cy="10.2" r="2"/><path d="M14 21v-4.6a3 3 0 0 1 6 0V21z"/></g></svg>For grown-ups</a>
+    <p>Play Corner · © 2026 LeWyna · Free to share and adapt, never for money (CC BY-NC-SA 4.0)</p>
+  </footer>
 </main>
 </body>
 </html>
