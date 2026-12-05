@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Unicorn Quest</title>
+<meta name="theme-color" content="#2b1a4a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Unicorn Quest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -24,8 +32,10 @@ html, body {
   width: 100%; height: 100%; overflow: hidden;
   background: #46894a; font-family: var(--font);
   touch-action: none; user-select: none; -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  overscroll-behavior: none;
 }
+img { pointer-events: none; -webkit-user-drag: none; }
 canvas { position: fixed; left: 0; top: 0; display: block; }
 #view.can-grab { cursor: grab; }
 #view.grabbing { cursor: grabbing; }
@@ -34,7 +44,8 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 #topbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 12px; pointer-events: none;
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
+  pointer-events: none;
 }
 .pill {
   display: flex; align-items: baseline; gap: 10px;
@@ -54,7 +65,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 #hud {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
   display: flex; justify-content: center; gap: clamp(4px, 2vw, 28px);
-  padding: 10px 10px 12px;
+  padding: 10px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
   background: var(--tray); border-top: 4px solid var(--tray-edge);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
 }
@@ -80,7 +91,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 .slot.done .check { display: flex; animation: pop 0.35s ease; }
 
 #hint {
-  position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); z-index: 15;
+  position: fixed; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15;
   background: rgba(43, 26, 74, 0.86); color: var(--ink);
   font-size: 20px; font-weight: 600; padding: 12px 24px; border-radius: 18px;
   pointer-events: none; white-space: nowrap; transition: opacity 0.5s ease;
@@ -119,7 +130,7 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
   .count { font-size: 27px; }
   .count .of { font-size: 15px; }
   .slot img { width: 34px; height: 34px; }
-  #hint { font-size: 17px; bottom: 104px; }
+  #hint { font-size: 17px; bottom: calc(104px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .card, .slot.done .check { animation: none; }
