@@ -1032,10 +1032,20 @@ const VOICE_LANG = 'en-US';
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const cap = w => w[0].toUpperCase() + w.slice(1);
 let voice = null;
+// Browsers don't report a voice's gender, so known voice names decide.
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|natasha|google us english|-x-(sfg|iob|iog|tpc|tpf)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|mark|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|-x-(iol|iom|tpd)/i;
 function pickVoice() {
-  const vs = speechSynthesis.getVoices(), pre = VOICE_LANG.slice(0, 2);
-  voice = vs.find(v => v.lang === VOICE_LANG && v.localService) || vs.find(v => v.lang === VOICE_LANG) ||
-    vs.find(v => v.lang && v.lang.startsWith(pre)) || null;
+  const lang = v => (v.lang || '').replace('_', '-');
+  const pre = VOICE_LANG.slice(0, 2);
+  let best = null, bestScore = -1e9;
+  for (const v of speechSynthesis.getVoices()) {
+    if (!lang(v).startsWith(pre)) continue;
+    const id = v.name + ' ' + v.voiceURI;
+    const score = (lang(v) === VOICE_LANG ? 2 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  voice = best;
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function say(text, interrupt = true) {
