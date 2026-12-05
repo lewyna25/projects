@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unicorn Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Meadow palette — bright, warm, whimsical */
+  --sky: #7ec8e3;
+  --grass: #5cb85c;
+  --grass-dark: #3a8a3a;
+  --bar-bg: #2d1b4e;
+  --bar-text: #fff;
+  --star: #ffd700;
+  --gem: #a855f7;
+  --flower: #f472b6;
+  --heart: #ef4444;
+  --mushroom: #f97316;
+  --found-glow: rgba(255, 255, 200, 0.9);
+  font-family: 'Fredoka', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--sky);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+canvas.dragging { cursor: grabbing; }
+
+#hud {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--bar-bg);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px 8px 14px;
+  gap: 4px;
+  z-index: 10;
+  border-top: 4px solid #5b3a8a;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 56px;
+}
+
+.hud-icon {
+  font-size: 28px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+}
+
+.hud-count {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--bar-text);
+  line-height: 1;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  transition: transform 0.15s ease;
+}
+.hud-count.bump { transform: scale(1.4); }
+
+.hud-count .target {
+  font-size: 18px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.hud-item.done .hud-count { color: #4ade80; }
+.hud-item.done .hud-icon { animation: wiggle 0.4s ease; }
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(12deg); }
+}
+
+#mission-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  text-align: center;
+  padding: 12px 20px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(45,27,78,0.85) 0%, rgba(45,27,78,0) 100%);
+  pointer-events: none;
+  z-index: 10;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+
+#celebration {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45,27,78,0.7);
+  z-index: 20;
+  backdrop-filter: blur(4px);
+}
+#celebration.show { display: flex; }
+
+#celebration h1 {
+  font-size: 52px;
+  color: #ffd700;
+  text-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  animation: popIn 0.5s ease;
+}
+
+#celebration p {
+  font-size: 22px;
+  color: #fff;
+  margin-top: 12px;
+  opacity: 0.9;
+}
+
+#celebration button {
+  margin-top: 28px;
+  padding: 14px 40px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: #2d1b4e;
+  background: #ffd700;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  transition: transform 0.1s ease;
+}
+#celebration button:hover { transform: scale(1.06); }
+#celebration button:active { transform: scale(0.96); }
+
+@keyframes popIn {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+#hint {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  color: #fff;
+  background: rgba(45,27,78,0.75);
+  padding: 14px 28px;
+  border-radius: 16px;
+  pointer-events: none;
+  z-index: 15;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+  text-align: center;
+}
+#hint.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="mission-banner"></div>
+
+<div id="hud"></div>
+
+<div id="celebration">
+  <h1>Mission Complete!</h1>
+  <p>You found everything!</p>
+  <button id="next-btn">Next Mission</button>
+</div>
+
+<div id="hint">Drag the unicorn to explore!</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const hud = document.getElementById('hud');
+const banner = document.getElementById('mission-banner');
+const celebration = document.getElementById('celebration');
+const hint = document.getElementById('hint');
+const nextBtn = document.getElementById('next-btn');
+
+const WORLD_W = 4000;
+const WORLD_H = 4000;
+const COLLECT_DIST = 55;
+const GLOW_DIST = 120;
+const HUD_HEIGHT = 80;
+
+const OBJECT_TYPES = [
+  { id: 'star',     emoji: '⭐', label: 'Stars',     color: '#ffd700' },
+  { id: 'gem',      emoji: '💎', label: 'Gems',      color: '#a855f7' },
+  { id: 'flower',   emoji: '🌸', label: 'Flowers',   color: '#f472b6' },
+  { id: 'heart',    emoji: '❤️',  label: 'Hearts',    color: '#ef4444' },
+  { id: 'mushroom', emoji: '🍄', label: 'Mushrooms', color: '#f97316' },
+];
+
+let dpr, cw, ch;
+let camX = 0, camY = 0;
+
+let unicorn = { x: WORLD_W / 2, y: WORLD_H / 2 };
+let dragging = false;
+let dragOffsetX = 0, dragOffsetY = 0;
+
+let scenery = [];
+let collectibles = [];
+let particles = [];
+let mission = {};
+let collected = {};
+let missionNum = 0;
+let hintTimer = null;
+let missionDone = false;
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cw = window.innerWidth;
+  ch = window.innerHeight;
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function generateWorld() {
+  scenery = [];
+  collectibles = [];
+  particles = [];
+
+  const margin = 200;
+
+  // hills (big background blobs)
+  for (let i = 0; i < 40; i++) {
+    scenery.push({
+      type: 'hill',
+      x: rand(0, WORLD_W),
+      y: rand(0, WORLD_H),
+      r: rand(120, 280),
+      shade: randInt(0, 2),
+    });
+  }
+
+  // ponds
+  for (let i = 0; i < 8; i++) {
+    scenery.push({
+      type: 'pond',
+      x: rand(margin, WORLD_W - margin),
+      y: rand(margin, WORLD_H - margin),
+      rx: rand(60, 120),
+      ry: rand(40, 80),
+    });
+  }
+
+  // trees
+  for (let i = 0; i < 100; i++) {
+    scenery.push({
+      type: 'tree',
+      x: rand(margin, WORLD_W - margin),
+      y: rand(margin, WORLD_H - margin),
+      h: rand(60, 110),
+      w: rand(40, 70),
+    });
+  }
+
+  // bushes
+  for (let i = 0; i < 120; i++) {
+    scenery.push({
+      type: 'bush',
+      x: rand(margin, WORLD_W - margin),
+      y: rand(margin, WORLD_H - margin),
+      r: rand(18, 35),
+    });
+  }
+
+  // rocks
+  for (let i = 0; i < 60; i++) {
+    scenery.push({
+      type: 'rock',
+      x: rand(margin, WORLD_W - margin),
+      y: rand(margin, WORLD_H - margin),
+      r: rand(12, 28),
+      angle: rand(0, Math.PI * 2),
+    });
+  }
+
+  // small flowers (decoration)
+  for (let i = 0; i < 200; i++) {
+    scenery.push({
+      type: 'deco-flower',
+      x: rand(0, WORLD_W),
+      y: rand(0, WORLD_H),
+      color: ['#f9a8d4', '#fbbf24', '#a78bfa', '#67e8f9', '#f87171'][randInt(0, 4)],
+      r: rand(3, 7),
+    });
+  }
+
+  // place collectibles near scenery to feel "hidden"
+  const treesBushes = scenery.filter(s => s.type === 'tree' || s.type === 'bush' || s.type === 'rock');
+
+  for (const type of OBJECT_TYPES) {
+    const count = randInt(6, 12);
+    for (let i = 0; i < count; i++) {
+      let x, y;
+      if (treesBushes.length > 0 && Math.random() < 0.7) {
+        const near = treesBushes[randInt(0, treesBushes.length - 1)];
+        x = near.x + rand(-50, 50);
+        y = near.y + rand(-50, 50);
+      } else {
+        x = rand(margin, WORLD_W - margin);
+        y = rand(margin, WORLD_H - margin);
+      }
+      x = Math.max(margin, Math.min(WORLD_W - margin, x));
+      y = Math.max(margin, Math.min(WORLD_H - margin, y));
+      collectibles.push({
+        type: type.id,
+        x, y,
+        found: false,
+        glow: 0,
+        bobPhase: rand(0, Math.PI * 2),
+      });
+    }
+  }
+}
+
+function generateMission() {
+  missionDone = false;
+  missionNum++;
+  mission = {};
+  collected = {};
+
+  for (const type of OBJECT_TYPES) {
+    const available = collectibles.filter(c => c.type === type.id && !c.found).length;
+    const target = Math.min(randInt(1, 4), available);
+    mission[type.id] = target;
+    collected[type.id] = 0;
+  }
+
+  // make sure at least 3 types are needed
+  const activeTypes = OBJECT_TYPES.filter(t => mission[t.id] > 0);
+  while (activeTypes.length < 3) {
+    const t = OBJECT_TYPES[randInt(0, OBJECT_TYPES.length - 1)];
+    if (mission[t.id] === 0) {
+      const avail = collectibles.filter(c => c.type === t.id && !c.found).length;
+      if (avail > 0) {
+        mission[t.id] = Math.min(randInt(1, 3), avail);
+        activeTypes.push(t);
+      }
+    }
+  }
+
+  updateHUD();
+  banner.textContent = `Mission ${missionNum}: Find the hidden treasures!`;
+}
+
+function newGame() {
+  unicorn.x = WORLD_W / 2;
+  unicorn.y = WORLD_H / 2;
+  generateWorld();
+  generateMission();
+  celebration.classList.remove('show');
+
+  hint.classList.remove('hidden');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => hint.classList.add('hidden'), 3000);
+}
+
+function updateHUD() {
+  hud.innerHTML = '';
+  for (const type of OBJECT_TYPES) {
+    if (mission[type.id] === 0) continue;
+    const done = collected[type.id] >= mission[type.id];
+    const item = document.createElement('div');
+    item.className = 'hud-item' + (done ? ' done' : '');
+    item.innerHTML = `
+      <span class="hud-icon">${type.emoji}</span>
+      <span class="hud-count" id="count-${type.id}">${collected[type.id]}<span class="target">/${mission[type.id]}</span></span>
+    `;
+    hud.appendChild(item);
+  }
+}
+
+function bumpCount(typeId) {
+  const el = document.getElementById('count-' + typeId);
+  if (!el) return;
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 200);
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: rand(-3, 3),
+      vy: rand(-5, -1),
+      r: rand(3, 7),
+      color,
+      life: 1,
+      decay: rand(0.015, 0.03),
+    });
+  }
+}
+
+function checkCollection() {
+  if (missionDone) return;
+  for (const c of collectibles) {
+    if (c.found) continue;
+    const d = dist(unicorn, c);
+    c.glow = d < GLOW_DIST ? 1 - d / GLOW_DIST : 0;
+
+    if (d < COLLECT_DIST) {
+      c.found = true;
+      c.glow = 0;
+      const type = OBJECT_TYPES.find(t => t.id === c.type);
+      if (collected[c.type] < mission[c.type]) {
+        collected[c.type]++;
+        bumpCount(c.type);
+        spawnParticles(c.x, c.y, type.color, 15);
+      } else {
+        spawnParticles(c.x, c.y, type.color, 6);
+      }
+      updateHUD();
+      checkMissionComplete();
+    }
+  }
+}
+
+function checkMissionComplete() {
+  for (const type of OBJECT_TYPES) {
+    if (collected[type.id] < mission[type.id]) return;
+  }
+  missionDone = true;
+  setTimeout(() => {
+    celebration.classList.add('show');
+  }, 400);
+}
+
+// Drawing
+
+const grassColors = ['#5cb85c', '#4fa84f', '#6ccc6c'];
+
+function drawWorld() {
+  const viewL = camX;
+  const viewT = camY;
+  const viewR = camX + cw;
+  const viewB = camY + ch;
+
+  // sky gradient at top of world
+  ctx.save();
+  ctx.translate(-camX, -camY);
+
+  // grass base
+  ctx.fillStyle = '#5cb85c';
+  ctx.fillRect(viewL, viewT, cw, ch);
+
+  // hills
+  for (const s of scenery) {
+    if (s.type !== 'hill') continue;
+    if (s.x + s.r < viewL || s.x - s.r > viewR || s.y + s.r < viewT || s.y - s.r > viewB) continue;
+    ctx.fillStyle = ['#52a852', '#4a9e4a', '#60c060'][s.shade];
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // deco flowers
+  for (const s of scenery) {
+    if (s.type !== 'deco-flower') continue;
+    if (s.x < viewL - 10 || s.x > viewR + 10 || s.y < viewT - 10 || s.y > viewB + 10) continue;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ponds
+  for (const s of scenery) {
+    if (s.type !== 'pond') continue;
+    if (s.x + s.rx < viewL || s.x - s.rx > viewR || s.y + s.ry < viewT || s.y - s.ry > viewB) continue;
+    ctx.fillStyle = '#67c8e8';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(s.x - s.rx * 0.2, s.y - s.ry * 0.2, s.rx * 0.5, s.ry * 0.4, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // rocks
+  for (const s of scenery) {
+    if (s.type !== 'rock') continue;
+    if (s.x + s.r < viewL - 20 || s.x - s.r > viewR + 20 || s.y + s.r < viewT - 20 || s.y - s.r > viewB + 20) continue;
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y, s.r * 1.3, s.r, s.angle, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b0b8c4';
+    ctx.beginPath();
+    ctx.ellipse(s.x - s.r * 0.2, s.y - s.r * 0.2, s.r * 0.6, s.r * 0.4, s.angle, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // collectibles (unfound, behind trees)
+  const time = performance.now() / 1000;
+  for (const c of collectibles) {
+    if (c.found) continue;
+    if (c.x < viewL - 40 || c.x > viewR + 40 || c.y < viewT - 40 || c.y > viewB + 40) continue;
+    const type = OBJECT_TYPES.find(t => t.id === c.type);
+    const bob = Math.sin(time * 2 + c.bobPhase) * 4;
+
+    if (c.glow > 0) {
+      ctx.fillStyle = `rgba(255, 255, 200, ${c.glow * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y + bob, 24 + c.glow * 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = `${26 + c.glow * 8}px 'Fredoka', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(type.emoji, c.x, c.y + bob);
+  }
+
+  // trees (drawn on top so objects feel hidden)
+  for (const s of scenery) {
+    if (s.type !== 'tree') continue;
+    if (s.x + s.w < viewL - 20 || s.x - s.w > viewR + 20 || s.y < viewT - s.h - 20 || s.y > viewB + 20) continue;
+    // trunk
+    ctx.fillStyle = '#8B6914';
+    ctx.fillRect(s.x - 7, s.y - s.h * 0.4, 14, s.h * 0.4);
+    // canopy
+    ctx.fillStyle = '#2d8a2d';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y - s.h * 0.5, s.w * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3aa83a';
+    ctx.beginPath();
+    ctx.arc(s.x - s.w * 0.25, s.y - s.h * 0.6, s.w * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#48bb48';
+    ctx.beginPath();
+    ctx.arc(s.x + s.w * 0.2, s.y - s.h * 0.65, s.w * 0.38, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // bushes
+  for (const s of scenery) {
+    if (s.type !== 'bush') continue;
+    if (s.x + s.r < viewL - 20 || s.x - s.r > viewR + 20 || s.y + s.r < viewT - 20 || s.y - s.r > viewB + 20) continue;
+    ctx.fillStyle = '#3a9a3a';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ab84a';
+    ctx.beginPath();
+    ctx.arc(s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // unicorn
+  drawUnicorn(unicorn.x, unicorn.y, time);
+
+  // particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // world border
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, WORLD_W - 20, WORLD_H - 20);
+
+  ctx.restore();
+}
+
+function drawUnicorn(x, y, time) {
+  const bob = Math.sin(time * 3) * 3;
+  const uy = y + bob;
+
+  ctx.save();
+  ctx.translate(x, uy);
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // body
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 24, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#e0d4f0';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // head
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(20, -14, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#e0d4f0';
+  ctx.stroke();
+
+  // horn
+  ctx.fillStyle = '#ffd700';
+  ctx.beginPath();
+  ctx.moveTo(26, -28);
+  ctx.lineTo(22, -40);
+  ctx.lineTo(30, -28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#e8a800';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // horn stripes
+  ctx.strokeStyle = '#e8a800';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(24, -32);
+  ctx.lineTo(29, -30);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(23, -36);
+  ctx.lineTo(27, -34);
+  ctx.stroke();
+
+  // ear
+  ctx.fillStyle = '#ffe0f0';
+  ctx.beginPath();
+  ctx.moveTo(14, -24);
+  ctx.lineTo(10, -34);
+  ctx.lineTo(18, -26);
+  ctx.closePath();
+  ctx.fill();
+
+  // eye
+  ctx.fillStyle = '#2d1b4e';
+  ctx.beginPath();
+  ctx.arc(25, -16, 3, 0, Math.PI * 2);
+  ctx.fill();
+  // eye shine
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(26, -17, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // blush
+  ctx.fillStyle = 'rgba(255,150,180,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(30, -11, 5, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // mane (rainbow!)
+  const maneColors = ['#ef4444', '#f97316', '#fbbf24', '#4ade80', '#60a5fa', '#a855f7'];
+  for (let i = 0; i < 6; i++) {
+    const mx = 8 - i * 5;
+    const my = -20 + i * 2;
+    const wave = Math.sin(time * 4 + i * 0.8) * 4;
+    ctx.fillStyle = maneColors[i];
+    ctx.beginPath();
+    ctx.ellipse(mx + wave, my, 5, 8, 0.3 + i * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // legs
+  ctx.strokeStyle = '#e0d4f0';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  const legWalk = Math.sin(time * 5);
+  ctx.beginPath(); ctx.moveTo(-12, 14); ctx.lineTo(-14 + legWalk * 3, 26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-4, 14); ctx.lineTo(-2 - legWalk * 3, 26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, 14); ctx.lineTo(6 + legWalk * 3, 26); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, 14); ctx.lineTo(10 - legWalk * 3, 26); ctx.stroke();
+
+  // hooves
+  ctx.fillStyle = '#c4a8e0';
+  for (const lx of [-14 + legWalk * 3, -2 - legWalk * 3, 6 + legWalk * 3, 10 - legWalk * 3]) {
+    ctx.beginPath();
+    ctx.arc(lx, 27, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // tail
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    const tw = Math.sin(time * 3 + i * 0.6) * 8;
+    ctx.strokeStyle = maneColors[i + 2];
+    ctx.beginPath();
+    ctx.moveTo(-24, -4 + i * 3);
+    ctx.quadraticCurveTo(-36 + tw, -8 + i * 5, -40 + tw, 0 + i * 5);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function updateCamera() {
+  const targetX = unicorn.x - cw / 2;
+  const targetY = unicorn.y - ch / 2;
+  camX += (targetX - camX) * 0.12;
+  camY += (targetY - camY) * 0.12;
+  camX = Math.max(0, Math.min(WORLD_W - cw, camX));
+  camY = Math.max(0, Math.min(WORLD_H - ch, camY));
+}
+
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.1;
+    p.life -= p.decay;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function gameLoop() {
+  resize();
+  updateCamera();
+  updateParticles();
+  checkCollection();
+  drawWorld();
+  requestAnimationFrame(gameLoop);
+}
+
+// Input handling
+
+function screenToWorld(sx, sy) {
+  return { x: sx + camX, y: sy + camY };
+}
+
+function isOnUnicorn(wx, wy) {
+  return dist({ x: wx, y: wy }, unicorn) < 40;
+}
+
+function onPointerDown(e) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const w = screenToWorld(sx, sy);
+
+  if (isOnUnicorn(w.x, w.y)) {
+    dragging = true;
+    dragOffsetX = unicorn.x - w.x;
+    dragOffsetY = unicorn.y - w.y;
+    canvas.classList.add('dragging');
+    hint.classList.add('hidden');
+    e.preventDefault();
+  }
+}
+
+function onPointerMove(e) {
+  if (!dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const w = screenToWorld(sx, sy);
+
+  unicorn.x = Math.max(30, Math.min(WORLD_W - 30, w.x + dragOffsetX));
+  unicorn.y = Math.max(30, Math.min(WORLD_H - 30, w.y + dragOffsetY));
+  e.preventDefault();
+}
+
+function onPointerUp() {
+  dragging = false;
+  canvas.classList.remove('dragging');
+}
+
+canvas.addEventListener('pointerdown', onPointerDown);
+canvas.addEventListener('pointermove', onPointerMove);
+canvas.addEventListener('pointerup', onPointerUp);
+canvas.addEventListener('pointercancel', onPointerUp);
+canvas.addEventListener('pointerleave', onPointerUp);
+
+nextBtn.addEventListener('click', () => {
+  // reset collectibles for new mission
+  for (const c of collectibles) c.found = false;
+  generateMission();
+  celebration.classList.remove('show');
+});
+
+// start
+newGame();
+gameLoop();
+</script>
+</body>
+</html>
