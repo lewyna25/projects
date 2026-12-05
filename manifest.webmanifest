@@ -1,13 +1,23 @@
 {
-  "name": "Unicorn Quest",
-  "short_name": "Unicorn Quest",
+  "name": "Play Corner",
+  "short_name": "Play Corner",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "background_color": "#46894a",
-  "theme_color": "#2b1a4a",
+  "background_color": "#7fd0ff",
+  "theme_color": "#7fd0ff",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
