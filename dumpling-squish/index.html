@@ -329,11 +329,28 @@ function ryb2rgb(r, y, b) {
   const x2 = mix3(CORNER.b, CORNER.p, r), x3 = mix3(CORNER.g, CORNER.n, r);
   return mix3(mix3(x0, x1, y), mix3(x2, x3, y), b);
 }
+// the same hue, less saturated and darker: paint muddied by a little of its opposite
+function dull(c) {
+  const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  s *= 0.7; l *= 0.8;
+  const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs(h % 2 - 1)), m = l - C / 2;
+  const [r1, g1, b1] = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(h) % 6];
+  return [r1, g1, b1].map(v => (v + m) * 255);
+}
 function mixColor(p) {
   const C = p.r + p.y + p.b, W = p.w, K = p.k * BLACK_STRENGTH, tot = C + W + K;
   if (tot <= 1e-6) return DOUGH.slice();
-  const mx = Math.max(p.r, p.y, p.b);
-  const hue = mx > 0 ? ryb2rgb(p.r / mx, p.y / mx, p.b / mx) : [0, 0, 0];
+  const mx = Math.max(p.r, p.y, p.b), mn = Math.min(p.r, p.y, p.b);
+  let hue = mx > 0 ? ryb2rgb(p.r / mx, p.y / mx, p.b / mx) : [0, 0, 0];
+  // The picture has to match what colorName says. The RYB cube alone only reaches brown when all
+  // three are equal, and drifts to grey or slate in between, so: with plenty of all three ("brown")
+  // the paint is brown; with a fair bit of the third (a mystery colour) it keeps its own hue but goes
+  // duller and darker. Blending blue towards brown would turn it grey instead.
+  const third = mx > 0 ? mn / mx : 0;
+  if (third >= 0.5) hue = CORNER.n.slice();
+  else if (third >= 0.25) hue = dull(hue);
   const Wc = PAINTS.w.rgb, Kc = PAINTS.k.rgb;
   return [0, 1, 2].map(i => (hue[i] * C + Wc[i] * W + Kc[i] * K) / tot);
 }
@@ -349,6 +366,8 @@ function colorName(p) {
     return l > 0.62 ? 'light grey' : l < 0.3 ? 'dark grey' : 'grey';
   }
   const mx = Math.max(p.r, p.y, p.b), mn = Math.min(p.r, p.y, p.b);
+  // muddy, but not quite brown: no name is reliable here, so the game asks instead (see MYSTERY)
+  if (mn / mx >= 0.25 && mn / mx < 0.5) return 'mystery';
   let hue;
   if (mn / mx >= 0.5) hue = 'brown';
   else {
@@ -365,8 +384,11 @@ function colorName(p) {
   }
   if (ks >= 0.1 && tw < 0.15) return (ks >= 0.5 ? 'very dark ' : 'dark ') + hue;   // shade
   if (ks >= 0.1) return 'greyish ' + hue;                                         // tone
-  return (hue !== 'brown' && mn / mx >= 0.25 ? 'brownish ' : '') + hue;
+  return hue;
 }
+const MYSTERY = 'Ooh, what colour is that?';
+const colorLabel = name => name === 'mystery' ? 'What colour is that?' : cap(name);
+const colorSay = name => name === 'mystery' ? MYSTERY : cap(name) + '!';
 const an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 
 /* ================= sound =================
@@ -1059,7 +1081,7 @@ function updateLabel() {
   let text, wait = true;
   if (!dollops.length) text = flights.length ? '…' : 'Add some paint!';
   else if (!allMixed()) text = 'Squish to mix!';
-  else { text = cap(colorName(counts())); wait = false; }
+  else { text = colorLabel(colorName(counts())); wait = false; }
   if (cnameEl.textContent !== text) {
     cnameEl.textContent = text;
     cnameEl.classList.toggle('wait', wait);
@@ -1069,7 +1091,7 @@ function updateLabel() {
 function onMixed() {
   updateLabel();
   sfx('mixed');
-  say(cap(colorName(counts())) + '!');
+  say(colorSay(colorName(counts())));
   const top = lastTf ? lastTf(0, TOP) : [cx, base - size];
   sparkle(top[0], top[1], 10, 160);
 }
@@ -1207,6 +1229,7 @@ function startSteam() {
   steam = { t: 0, done: {} };
   if (AC.bed) AC.bed.g.gain.setTargetAtTime(0, AC.ctx.currentTime, 0.05);   // the squish layer isn't updated while steaming
   sfx('whoosh');
+  say("Let's steam it!");   // the word is only written on the button, so say it too
 }
 function once(key, at) { if (steam.t >= at && !steam.done[key]) { steam.done[key] = true; return true; } return false; }
 function updateSteam(dt) {
@@ -1224,7 +1247,7 @@ function updateSteam(dt) {
     const name = colorName(counts());
     // the brass plays the "ta-da"; the voice comes in after it, brighter than usual
     clearTimeout(tadaTimer);
-    tadaTimer = setTimeout(() => say(`${cap(an(name))} dumpling!`, true, { pitch: 1.4, rate: 1.0 }), 750);
+    tadaTimer = setTimeout(() => say(name === 'mystery' ? MYSTERY : `${cap(an(name))} dumpling!`, true, { pitch: 1.4, rate: 1.0 }), 750);
     sparkle(cx, base - size * 1.4, 22, 260);
   }
   if (t >= STEAM_END) finishSteam();
@@ -1274,7 +1297,7 @@ function openShelf() {
     const b = document.createElement('button');
     const name = colorName(item.parts);
     b.className = 'cell' + (i === 0 ? ' new' : '');
-    b.setAttribute('aria-label', `${name} dumpling`);
+    b.setAttribute('aria-label', name === 'mystery' ? 'A dumpling in a mystery colour' : `${name} dumpling`);
     const cv = document.createElement('canvas'); cv.width = 340; cv.height = 280;
     drawThumb(cv, item);
     const dots = document.createElement('div'); dots.className = 'recipe';
@@ -1283,7 +1306,7 @@ function openShelf() {
     b.addEventListener('click', () => {
       unlock();
       b.classList.remove('boing', 'new'); void b.offsetWidth; b.classList.add('boing');
-      sfx('boop'); say(cap(name === 'plain' ? 'plain dough' : name) + '!');
+      sfx('boop'); say(name === 'plain' ? 'Plain dough!' : colorSay(name));
     });
     grid.appendChild(b);
   });
