@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<!--
+  Dumpling Squish, part of Play Corner. © 2026 LeWyna, https://github.com/lewyna25/projects
+  Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+  share and adapt with credit, never for money (no ads, no selling). See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="LeWyna">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Dumpling Squish</title>
+<meta name="theme-color" content="#fde9d4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* A warm kitchen wall, a wooden board and bamboo steamer, paint tins on the side. */
+  --wall: #fde9d4;
+  --wall-dot: #f9dcc0;
+  --wood: #e8c08e;
+  --wood-dark: #c48d55;
+  --ink: #4a2c1d;
+  --panel: #fff8f0;
+  --accent: #ff7a59;
+  --accent-dark: #d9583a;
+  --font: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+  --r: 26px;
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: radial-gradient(circle at 22px 22px, var(--wall-dot) 6px, transparent 6.5px) 0 0 / 44px 44px, var(--wall);
+  font-family: var(--font); color: var(--ink);
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+
+#app {
+  position: fixed; inset: 0; touch-action: none;
+  display: grid; gap: 12px;
+  grid-template-columns: clamp(92px, 12vw, 150px) minmax(0, 1fr) clamp(214px, 26vw, 300px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top top" "pots stage face" "pots tray face";
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+.panel { background: var(--panel); border-radius: var(--r); box-shadow: 0 5px 0 rgba(74, 44, 29, 0.1), 0 10px 24px rgba(74, 44, 29, 0.1); }
+
+/* ---- header ---- */
+#top { grid-area: top; display: flex; align-items: center; gap: 10px; }
+#top h1 { flex: 1; text-align: center; font-size: clamp(24px, 4vw, 36px); font-weight: 700; color: var(--accent-dark); letter-spacing: 0.5px; text-shadow: 0 3px 0 #fff; }
+.round {
+  flex: none; height: 54px; min-width: 54px; border-radius: 27px; border: 0;
+  background: #fff; display: grid; place-items: center; text-decoration: none; color: var(--ink);
+  box-shadow: 0 4px 0 rgba(74, 44, 29, 0.18);
+}
+.round:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74, 44, 29, 0.18); }
+.round svg { width: 30px; height: 30px; }
+#mute .off { display: none; }
+#mute.muted .on { display: none; }
+#mute.muted .off { display: block; }
+
+/* ---- paint tins ---- */
+#pots { grid-area: pots; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; }
+.pot { flex: 1 1 0; min-height: 0; min-width: 0; border: 0; background: none; border-radius: 18px; }
+.pot svg { width: 100%; height: 100%; display: block; overflow: visible; transition: transform 0.1s; }
+.pot svg text { font-family: var(--font); font-weight: 700; }
+.pot:active svg { transform: scale(0.9); }
+.pot.shake svg { animation: shake 0.4s; }
+@keyframes shake { 20% { transform: translateX(-6px) rotate(-6deg); } 40% { transform: translateX(6px) rotate(6deg); } 60% { transform: translateX(-4px) rotate(-3deg); } 80% { transform: translateX(3px); } }
+
+/* ---- stage ---- */
+#stage-wrap {
+  grid-area: stage; position: relative; min-height: 0; overflow: hidden; border-radius: var(--r);
+  background: radial-gradient(120% 90% at 50% 85%, #fffaf2 0 40%, #fbe6cd 100%);
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.7);
+}
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hint {
+  position: absolute; top: 16px; left: 50%; z-index: 2; pointer-events: none;
+  background: #fff; border-radius: 999px; padding: 8px 20px; font-size: 22px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(74, 44, 29, 0.14);
+  opacity: 0; transform: translate(-50%, -10px) scale(0.9); transition: opacity 0.3s, transform 0.3s;
+}
+#hint.show { opacity: 1; transform: translate(-50%, 0); animation: nudge 2.4s ease-in-out 0.3s infinite; }
+@keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+/* ---- tray under the stage ---- */
+#tray { grid-area: tray; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 76px; }
+#restart {
+  flex: none; border: 0; background: #fff; border-radius: 20px; padding: 6px 10px; font-size: 15px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 rgba(74, 44, 29, 0.15);
+}
+#restart svg { width: 26px; height: 26px; }
+#restart:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74, 44, 29, 0.15); }
+.mixinfo { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#cname { font-size: clamp(20px, 2.6vw, 28px); font-weight: 700; line-height: 1.1; }
+#cname.wait { font-size: clamp(17px, 2vw, 21px); font-weight: 600; opacity: 0.75; }
+#cname.pop { animation: pop 0.5s; }
+@keyframes pop { 30% { transform: scale(1.25); } }
+.recipe { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 18px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(74, 44, 29, 0.22); }
+.dot.gap { margin-left: 8px; }
+.dot.land { animation: pop 0.4s; }
+#steam {
+  flex: none; border: 0; border-radius: 22px; padding: 10px 18px 10px 12px;
+  background: var(--accent); color: #fff; font-size: clamp(20px, 2.4vw, 26px); font-weight: 700;
+  display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 0 var(--accent-dark);
+}
+#steam svg { width: 40px; height: 40px; }
+#steam:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--accent-dark); }
+
+/* ---- face choices ---- */
+#face { grid-area: face; padding: 12px; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 10px; }
+.group h2 { font-size: 19px; font-weight: 700; margin: 0 0 6px 4px; }
+.opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opt { aspect-ratio: 1; border: 4px solid transparent; border-radius: 20px; background: #fff; padding: 0; box-shadow: 0 3px 0 rgba(74, 44, 29, 0.14); }
+.opt canvas { width: 100%; height: 100%; display: block; border-radius: 14px; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: #ffe4d8; }
+.opt:active { transform: scale(0.94); }
+
+/* paint flying from a tin to the dough */
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+/* while the dumpling is in the steamer, nothing else can be pressed */
+.busy #pots, .busy #face, .busy #tray, .busy #top .round { pointer-events: none; }
+.busy #pots, .busy #face, .busy #tray { opacity: 0.55; transition: opacity 0.3s; }
+
+/* ---- the shelf ---- */
+#shelf {
+  position: fixed; inset: 0; z-index: 20; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+  background: radial-gradient(circle at 22px 22px, var(--wall-dot) 6px, transparent 6.5px) 0 0 / 44px 44px, var(--wall);
+  padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  animation: rise 0.35s ease-out;
+}
+#shelf[hidden] { display: none; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+/* like the necklace wall: home on the left, the title in the middle, "Make a new one" on the right */
+.shelf-top { display: flex; align-items: center; gap: 12px; max-width: 1100px; margin: 0 auto 18px; }
+.shelf-top h2 { flex: 1; text-align: center; font-size: clamp(26px, 5vw, 44px); font-weight: 700; color: var(--accent-dark); text-shadow: 0 3px 0 #fff; }
+#new {
+  border: 0; border-radius: 24px; padding: 12px 22px; background: var(--accent); color: #fff; font-size: 24px; font-weight: 700;
+  box-shadow: 0 6px 0 var(--accent-dark);
+}
+#new:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--accent-dark); }
+/* on a narrow phone: home and the button on top, the title on its own row below */
+@media (max-width: 560px) {
+  .shelf-top { flex-wrap: wrap; justify-content: space-between; }
+  .shelf-top h2 { order: 3; flex-basis: 100%; }
+  #new { font-size: 20px; padding: 10px 18px; }
+}
+#grid {
+  max-width: 1100px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); grid-auto-rows: 210px;
+  /* each row is a wooden plank; with no gap between cells the planks run on unbroken */
+  background: repeating-linear-gradient(to bottom, transparent 0 182px, var(--wood) 182px 200px, var(--wood-dark) 200px 210px);
+  border-radius: 10px;
+}
+.cell { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 28px; }
+.cell canvas { width: 170px; height: 140px; transform-origin: 50% 95%; }
+.cell .recipe { position: absolute; left: 6px; right: 6px; bottom: 11px; gap: 2px; min-height: 0; }
+.cell .dot { width: 10px; height: 10px; box-shadow: inset 0 0 0 1.5px rgba(74, 44, 29, 0.3); }
+.cell .dot.gap { margin-left: 4px; }
+.cell.new canvas { animation: popin 0.7s cubic-bezier(.3, 1.6, .5, 1); }
+.cell.new::before { content: ''; position: absolute; left: 50%; top: 30px; width: 180px; height: 140px; translate: -50% 0; background: radial-gradient(closest-side, rgba(255, 236, 140, 0.9), transparent); z-index: -1; }
+.cell.boing canvas { animation: boing 0.5s; }
+@keyframes popin { from { transform: scale(0); } }
+@keyframes boing { 25% { transform: scale(1.18, 0.78); } 55% { transform: scale(0.92, 1.1); } 80% { transform: scale(1.04, 0.97); } }
+
+/* ---- leave? ---- */
+.dialog { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(74, 44, 29, 0.35); }
+.dialog[hidden] { display: none; }
+.card { background: #fff; border-radius: 30px; padding: 26px 30px; text-align: center; box-shadow: 0 10px 0 rgba(74, 44, 29, 0.2); animation: popin 0.35s cubic-bezier(.3, 1.4, .5, 1); }
+.card p { font-size: 30px; font-weight: 700; margin-bottom: 20px; }
+.card .row { display: flex; gap: 16px; justify-content: center; }
+.card button { border: 0; border-radius: 22px; padding: 12px 26px; font-size: 24px; font-weight: 700; }
+#stay { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); }
+#go { background: #f1e4d6; box-shadow: 0 5px 0 rgba(74, 44, 29, 0.18); }
+
+/* ---- tall screens: stack everything ---- */
+@media (orientation: portrait) {
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "top" "pots" "stage" "tray" "face";
+  }
+  #pots { flex-direction: row; height: clamp(84px, 11vh, 120px); padding: 6px 10px; }
+  #face { flex-direction: row; gap: 14px; overflow: visible; }
+  .group { flex: 1; min-width: 0; }
+  .opts { gap: 6px; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #face { flex-direction: column; max-height: 34vh; overflow-y: auto; }
+  .opts { grid-template-columns: repeat(6, 1fr); }
+  #top h1 { font-size: 22px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #app { gap: 8px; }
+  .round { height: 46px; min-width: 46px; }
+  #tray { min-height: 64px; padding: 6px 10px; }
+  #steam svg { width: 32px; height: 32px; }
+  .group h2 { font-size: 16px; margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hint.show { animation: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#8f99a3"/><stop offset="0.33" stop-color="#eef2f5"/><stop offset="0.6" stop-color="#c3cad1"/><stop offset="1" stop-color="#7f8994"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div id="app">
+  <header id="top">
+    <a id="home" class="round" href="../" aria-label="Back to the games">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h1>Dumpling Squish</h1>
+    <button id="mute" class="round" aria-label="Sound on or off">
+      <svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 11q3 5 0 10M24.5 8q5.5 8 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="m21 12 7 8m0-8-7 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div id="pots" class="panel" role="group" aria-label="Paint"></div>
+
+  <div id="stage-wrap">
+    <canvas id="stage" aria-label="Your dumpling. Press it to squish."></canvas>
+    <div id="hint" aria-live="polite"></div>
+  </div>
+
+  <div id="tray" class="panel">
+    <button id="restart" aria-label="Start over">
+      <svg viewBox="0 0 32 32"><path d="M8 11a10 10 0 1 1-1.5 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 5v8h8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Start over</span>
+    </button>
+    <div class="mixinfo">
+      <div id="cname" class="wait" aria-live="polite">Add some paint!</div>
+      <div id="recipe" class="recipe"></div>
+    </div>
+    <button id="steam">
+      <svg viewBox="0 0 40 40"><path d="M14 9q-2 -3 0 -6M20 9q-2 -3 0 -6M26 9q-2 -3 0 -6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M4 20c0-6 7-9 16-9s16 3 16 9z" fill="#ffe2b0" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 22h30v8c0 4-7 6-15 6S5 34 5 30z" fill="#f0c27a" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 27h30" stroke="#fff" stroke-width="2"/></svg>
+      <span>Steam it!</span>
+    </button>
+  </div>
+
+  <div id="face" class="panel" role="group" aria-label="Face"></div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<section id="shelf" hidden aria-label="My dumplings">
+  <div class="shelf-top">
+    <a id="shelf-home" class="round" href="../" aria-label="Back to the games">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h2>My dumplings</h2>
+    <button id="new">Make a new one</button>
+  </div>
+  <div id="grid"></div>
+</section>
+
+<div id="leave" class="dialog" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-q">
+    <p id="leave-q">Leave your dumpling?</p>
+    <div class="row">
+      <button id="stay">Stay</button>
+      <button id="go">Leave</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= helpers ================= */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const rand = (a, b) => a + Math.random() * (b - a);
+const easeOut = t => 1 - (1 - t) ** 3;
+const easeIn = t => t * t * t;
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const easeOutBack = t => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const $ = id => document.getElementById(id);
+
+/* ================= paint and colour =================
+   Paint mixes like a painter's paint, not like light: red + yellow + blue
+   make brown, not grey. The three primaries sit on the corners of an RYB
+   cube and the colours in between are blended from those corners. White
+   and black are then stirred in by amount (tints and shades). */
+const PAINTS = {
+  r: { name: 'red',    rgb: [227, 38, 45] },
+  y: { name: 'yellow', rgb: [255, 210, 31] },
+  b: { name: 'blue',   rgb: [42, 99, 216] },
+  w: { name: 'white',  rgb: [252, 250, 246] },
+  k: { name: 'black',  rgb: [30, 26, 28] },
+};
+const ORDER = ['r', 'y', 'b', 'w', 'k'];
+const CORNER = {
+  w: [255, 255, 255], r: [227, 38, 45], y: [255, 210, 31], b: [42, 99, 216],
+  o: [255, 140, 26], g: [52, 170, 80], p: [128, 52, 168], n: [110, 66, 38],
+};
+const DOUGH = [245, 231, 209];
+const BLACK_STRENGTH = 1.8;   // a little black goes a long way
+const MAX_EACH = 6, MAX_TOTAL = 15;
+
+function ryb2rgb(r, y, b) {
+  const x0 = mix3(CORNER.w, CORNER.r, r), x1 = mix3(CORNER.y, CORNER.o, r);
+  const x2 = mix3(CORNER.b, CORNER.p, r), x3 = mix3(CORNER.g, CORNER.n, r);
+  return mix3(mix3(x0, x1, y), mix3(x2, x3, y), b);
+}
+function mixColor(p) {
+  const C = p.r + p.y + p.b, W = p.w, K = p.k * BLACK_STRENGTH, tot = C + W + K;
+  if (tot <= 1e-6) return DOUGH.slice();
+  const mx = Math.max(p.r, p.y, p.b);
+  const hue = mx > 0 ? ryb2rgb(p.r / mx, p.y / mx, p.b / mx) : [0, 0, 0];
+  const Wc = PAINTS.w.rgb, Kc = PAINTS.k.rgb;
+  return [0, 1, 2].map(i => (hue[i] * C + Wc[i] * W + Kc[i] * K) / tot);
+}
+const HUES = ['red', 'red-orange', 'orange', 'yellow-orange', 'yellow', 'yellow-green',
+  'green', 'blue-green', 'blue', 'blue-purple', 'purple', 'red-purple'];
+function colorName(p) {
+  const C = p.r + p.y + p.b, W = p.w, K = p.k * BLACK_STRENGTH, tot = C + W + K;
+  if (tot === 0) return 'plain';
+  if (C === 0) {
+    if (K === 0) return 'white';
+    if (W === 0) return 'black';
+    const l = lum(mixColor(p));
+    return l > 0.62 ? 'light grey' : l < 0.3 ? 'dark grey' : 'grey';
+  }
+  const mx = Math.max(p.r, p.y, p.b), mn = Math.min(p.r, p.y, p.b);
+  let hue;
+  if (mn / mx >= 0.5) hue = 'brown';
+  else {
+    // place the paint on a red-yellow-blue colour wheel, 30 degrees per step
+    const r = p.r - mn, y = p.y - mn, b = p.b - mn;
+    let a = Math.atan2((y - b) * Math.sqrt(3) / 2, r - (y + b) / 2) * 180 / Math.PI;
+    if (a < 0) a += 360;
+    hue = HUES[Math.round(a / 30) % 12];
+  }
+  const tw = W / tot, ks = K / tot;
+  if (tw >= 0.15 && ks < 0.1) {                       // tint
+    if (hue === 'red') return tw < 0.35 ? 'light red' : tw < 0.7 ? 'pink' : 'light pink';
+    return (tw >= 0.7 ? 'very light ' : 'light ') + hue;
+  }
+  if (ks >= 0.1 && tw < 0.15) return (ks >= 0.5 ? 'very dark ' : 'dark ') + hue;   // shade
+  if (ks >= 0.1) return 'greyish ' + hue;                                         // tone
+  return (hue !== 'brown' && mn / mx >= 0.25 ? 'brownish ' : '') + hue;
+}
+const an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+
+/* ================= sound =================
+   Everything is synthesised with the Web Audio API: no sound files. The squishing is
+   ASMR-style: a continuous wet layer that follows the finger, little pops and crackles,
+   and a fizz as the dough rises back. Unmixed paint sounds sticky and gooey; once it's
+   mixed, the squish turns smooth and silky, so the sound tracks the colour lesson.
+   Sounds are panned left or right by where they happen, which is nice in headphones. */
+const AC = { ctx: null, master: null, muted: false, noise: null, longNoise: null, bed: null, last: {} };
+try { AC.muted = localStorage.getItem('ds-muted') === '1'; } catch (e) { /* storage unavailable */ }
+function noiseBuffer(c, secs) {
+  const b = c.createBuffer(1, Math.floor(c.sampleRate * secs), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function ensureAudio() {
+  if (!AC.ctx) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return null;
+    AC.ctx = new A(); AC.master = AC.ctx.createGain(); AC.master.gain.value = AC.muted ? 0 : 0.55; AC.master.connect(AC.ctx.destination);
+    AC.noise = noiseBuffer(AC.ctx, 0.5);
+    AC.longNoise = noiseBuffer(AC.ctx, 2.3);   // longer, so the continuous layer doesn't audibly loop
+  }
+  if (AC.ctx.state === 'suspended') AC.ctx.resume().catch(() => {});
+  return AC.ctx;
+}
+// Sounds may be scheduled while the context is still waking up from a tap; they play once it runs.
+const audioOK = () => AC.ctx && !AC.muted && AC.ctx.state !== 'closed';
+function toOut(node, pan) {
+  if (pan && AC.ctx.createStereoPanner) {
+    const p = AC.ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+    node.connect(p); p.connect(AC.master);
+  } else node.connect(AC.master);
+}
+function tone(f0, f1, t, dur, type, vol, pan = 0) {
+  const c = AC.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); toOut(g, pan); o.start(t); o.stop(t + dur + 0.05);
+}
+function hush(t, dur, type, f0, f1, vol, q = 1, attack = 0.015, pan = 0) {
+  const c = AC.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AC.noise; s.loop = true;
+  f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); toOut(g, pan); s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.05);
+}
+// a tiny crackle: a few milliseconds of tightly filtered noise
+function tick(t, f, vol, pan = 0, q = 9, dur = 0.008) {
+  const c = AC.ctx, s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AC.noise; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(bp); bp.connect(g); toOut(g, pan); s.start(t, Math.random() * 0.45); s.stop(t + dur + 0.02);
+}
+// a wet bubble pop: a sine whose pitch rises quickly as it fades
+function blip(t, f, vol, pan = 0, dur = 0.05) {
+  const c = AC.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.7, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); toOut(g, pan); o.start(t); o.stop(t + dur + 0.02);
+}
+// a knock on wood: two ringing filtered clicks and a short body tone
+function tok(t, vol, pan = 0, pitch = 1) {
+  hush(t, 0.07, 'bandpass', 760 * pitch, 720 * pitch, vol, 14, 0.002, pan);
+  hush(t, 0.05, 'bandpass', 1950 * pitch, 1900 * pitch, vol * 0.6, 12, 0.002, pan);
+  tone(470 * pitch, 430 * pitch, t, 0.08, 'triangle', vol * 0.35, pan);
+}
+// a soft brass note for the "ta-da": two detuned saws through a filter that opens up
+function brass(f, t, dur, vol) {
+  const c = AC.ctx, lp = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  lp.type = 'lowpass'; lp.Q.value = 1.2;
+  lp.frequency.setValueAtTime(500, t); lp.frequency.exponentialRampToValueAtTime(3200, t + 0.08); lp.frequency.exponentialRampToValueAtTime(1400, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+  g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  lfo.frequency.value = 5.5; lg.gain.value = f * 0.012; lfo.connect(lg);
+  for (const d of [-4, 4]) {
+    const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d;
+    lg.connect(o.frequency); o.connect(lp); o.start(t); o.stop(t + dur + 0.05);
+  }
+  lfo.start(t + 0.15); lfo.stop(t + dur + 0.05);
+  lp.connect(g); toOut(g, 0);
+}
+const COOLDOWN = { squish: 0.2, pfff: 0.8, boop: 0.08, splat: 0.04, giggle: 1, nope: 0.3, tin: 0.04, rise: 0.5, thump: 0.2 };
+function sfx(name, o = {}) {
+  if (!audioOK()) return;
+  const c = AC.ctx, now = c.currentTime, cd = COOLDOWN[name] || 0;
+  if (cd && now - (AC.last[name] ?? -9) < cd) return;
+  AC.last[name] = now;
+  const t = now + 0.005, pan = o.pan || 0, low = o.low || 1;
+  switch (name) {
+    case 'tin':      // the lid pops, then the paint glugs out
+      tone(1150, 480, t, 0.05, 'sine', 0.13, pan); hush(t, 0.02, 'highpass', 3200, 3200, 0.09, 1, 0.002, pan);
+      blip(t + 0.07, 150, 0.16, pan, 0.07); blip(t + 0.15, 200, 0.12, pan, 0.07);
+      break;
+    case 'splat':    // a thick wet splat with a few droplets
+      hush(t, 0.16, 'lowpass', 2400, 280, 0.32, 0.8, 0.003, pan);
+      tone(150, 58, t, 0.17, 'sine', 0.28, pan);
+      for (let i = 0; i < 5; i++) blip(t + 0.03 + Math.random() * 0.18, rand(650, 1500), rand(0.02, 0.045), pan + rand(-0.35, 0.35), 0.035);
+      break;
+    case 'squish':   // the first squelch of a press
+      hush(t, 0.3, 'bandpass', 950 / low, 230 / low, 0.34, 5, 0.01, pan);
+      tone(165 / low, 75 / low, t, 0.24, 'sine', 0.14, pan);
+      for (let i = 0; i < 3; i++) blip(t + 0.04 + Math.random() * 0.15, rand(300, 620) / low, rand(0.03, 0.055), pan + rand(-0.2, 0.2));
+      break;
+    case 'pfff':     // air squeezed out by a deep press
+      hush(t, 0.5, 'bandpass', 2600, 1100, 0.075, 0.8, 0.06, pan);
+      break;
+    case 'rise':     // a soft breath in as the dough rises back
+      hush(t, 1.1, 'lowpass', 280, 950, 0.045, 0.7, 0.35, pan);
+      break;
+    case 'boop': tone(560, 900, t, 0.12, 'sine', 0.26, pan); break;
+    case 'giggle': for (let i = 0; i < 5; i++) tone(i % 2 ? 900 : 740, i % 2 ? 820 : 680, t + i * 0.085, 0.07, 'triangle', 0.15 - i * 0.02, pan); break;
+    case 'mixed': [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, t + i * 0.09, 0.55, 'sine', 0.13)); break;
+    case 'nope': tone(240, 200, t, 0.12, 'square', 0.06); tone(200, 160, t + 0.14, 0.14, 'square', 0.06); break;
+    case 'whoosh': hush(t, 0.5, 'bandpass', 300, 2400, 0.22, 1.5, 0.15); break;
+    case 'lid':      // the bamboo lid lands, then settles
+      tok(t, 0.3); tok(t + 0.09, 0.14, 0, 1.06);
+      break;
+    case 'lift': hush(t, 0.35, 'bandpass', 600, 1800, 0.08, 1, 0.05); tok(t, 0.1, 0.3, 1.1); break;
+    case 'bubble': blip(t, rand(380, 950), rand(0.018, 0.045), rand(-0.6, 0.6), rand(0.03, 0.06)); break;
+    case 'ding': tone(1320, 1320, t, 1.3, 'sine', 0.16); tone(2640, 2640, t, 0.8, 'sine', 0.04); break;
+    case 'pomf': tone(170, 85, t, 0.3, 'sine', 0.35); hush(t, 0.22, 'lowpass', 900, 200, 0.2); break;
+    case 'tada':     // a little brass "ta-DAA!" with a sparkle on top
+      brass(392, t, 0.16, 0.05);
+      for (const f of [523, 659, 784]) brass(f, t + 0.17, 1.0, 0.045);
+      [2093, 2637, 3136, 4186].forEach((f, i) => tone(f, f, t + 0.25 + i * 0.07, 0.5, 'sine', 0.035, (i - 1.5) * 0.4));
+      break;
+    case 'thump':    // a dumpling lands on the wooden shelf
+      tone(125, 70, t, 0.18, 'sine', 0.24); hush(t, 0.08, 'lowpass', 900, 200, 0.14, 0.7, 0.003); tok(t, 0.06, 0, 0.8);
+      break;
+    case 'chime': [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, f, t + i * 0.06, 0.4, 'sine', 0.08)); break;
+  }
+}
+// gentle steam and a low simmer under the lid
+function hiss(dur) {
+  if (!audioOK()) return;
+  const c = AC.ctx, t = c.currentTime + 0.01;
+  for (const [type, f, q, vol] of [['bandpass', 4800, 0.7, 0.05], ['lowpass', 340, 0.7, 0.07]]) {
+    const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = AC.longNoise; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.4);
+    g.gain.setValueAtTime(vol, t + dur - 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(AC.master); s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
+  }
+}
+// The continuous squish layer: always running, silent until squished.
+function squishBed() {
+  if (AC.bed || !AC.ctx) return AC.bed;
+  const c = AC.ctx, s = c.createBufferSource(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AC.longNoise; s.loop = true;
+  bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 2.5;
+  lp.type = 'lowpass'; lp.frequency.value = 2200;
+  g.gain.value = 0;
+  const pn = c.createStereoPanner ? c.createStereoPanner() : null;
+  s.connect(bp); bp.connect(lp); lp.connect(g);
+  if (pn) { g.connect(pn); pn.connect(AC.master); } else g.connect(AC.master);
+  s.start();
+  AC.bed = { bp, lp, g, pn };
+  return AC.bed;
+}
+// Called every frame with how the dough is being handled.
+//   n: fingers down; speed: finger movement (dough widths per second); dS: how fast the squash changes;
+//   stick: 0 for smooth dough, up to 1 while fresh paint is still unmixed; pan: where, from -1 to 1.
+let popAcc = 0, fizzing = false;
+function squishSound(dt, n, speed, dS, stick, pan) {
+  if (!audioOK() || AC.ctx.state !== 'running') return;
+  const b = squishBed(), c = AC.ctx, now = c.currentTime;
+  const act = n ? clamp(0.28 + speed * 0.25 + dS * 1.1, 0, 1) : 0;
+  const flutter = 0.65 + Math.random() * 0.7;                    // wet, uneven texture
+  const vol = act * (0.2 + stick * 0.1) * (1 + (n - 1) * 0.35) * flutter;
+  b.g.gain.setTargetAtTime(vol, now, n ? 0.03 : 0.08);
+  const lowF = 1 + (n - 1) * 0.35;                               // two fingers sound deeper
+  b.bp.frequency.setTargetAtTime((480 + 520 * (1 - stick)) / lowF * (0.8 + Math.random() * 0.4), now, 0.02);
+  b.bp.Q.setTargetAtTime(1.4 + stick * 4, now, 0.05);            // gooey resonance while sticky
+  b.lp.frequency.setTargetAtTime(1500 + 1500 * (1 - stick), now, 0.05);
+  if (b.pn) b.pn.pan.setTargetAtTime(clamp(pan, -0.8, 0.8), now, 0.05);
+  // little pops and crackles, more when moving fast, fatter while the paint is sticky
+  if (n) {
+    popAcc += dt * Math.min(30, (2 + speed * 12 + dS * 18) * (0.6 + stick * 1.4));
+    while (popAcc >= 1) {
+      popAcc -= 1;
+      const t = now + Math.random() * dt, p = pan + rand(-0.3, 0.3);
+      if (Math.random() < 0.2 + stick * 0.6) blip(t, rand(260, 640) / lowF, rand(0.035, 0.07), p, rand(0.03, 0.06));
+      else tick(t, rand(1400, 3400), rand(0.025, 0.06), p);
+    }
+  } else popAcc = 0;
+  // the fizz of the foam rising back after a squeeze
+  if (fizzing) {
+    if (n || soft.S < 0.03) fizzing = false;
+    else {
+      const k = Math.random() < dt * soft.S * 70;
+      if (k) tick(now + Math.random() * dt, rand(2400, 6500), rand(0.02, 0.06) * Math.min(1, soft.S * 2.5), pan + rand(-0.5, 0.5), 4, 0.006);
+    }
+  }
+}
+
+/* ================= voice ================= */
+const VOICE_LANG = 'en-US';
+let voice = null;
+// Browsers don't report a voice's gender, so known voice names decide.
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|natasha|google us english|-x-(sfg|iob|iog|tpc|tpf)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|mark|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|-x-(iol|iom|tpd)/i;
+function pickVoice() {
+  const lang = v => (v.lang || '').replace('_', '-');
+  const pre = VOICE_LANG.slice(0, 2);
+  let best = null, bestScore = -1e9;
+  for (const v of speechSynthesis.getVoices()) {
+    if (!lang(v).startsWith(pre)) continue;
+    const id = v.name + ' ' + v.voiceURI;
+    const score = (lang(v) === VOICE_LANG ? 2 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  voice = best;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let sayTimer = 0, lastUtterance = null;
+function say(text, interrupt = true, o = {}) {
+  if (AC.muted || !('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = VOICE_LANG; if (voice) u.voice = voice;
+    u.rate = o.rate ?? 0.9; u.pitch = o.pitch ?? 1.15;
+    lastUtterance = u;   // keep a reference: Chrome can drop an utterance that gets garbage-collected mid-speech
+    const speak = () => { try { speechSynthesis.speak(u); } catch (e) { /* speech unavailable */ } };
+    if (interrupt) clearTimeout(sayTimer);
+    if (interrupt && (speechSynthesis.speaking || speechSynthesis.pending)) {
+      // Android Chrome swallows an utterance spoken straight after cancel(), so let the cancel settle first.
+      speechSynthesis.cancel();
+      sayTimer = setTimeout(speak, 120);
+    } else speak();
+  } catch (e) { /* speech unavailable */ }
+}
+
+/* ================= the dumpling's shape =================
+   A unit dumpling: x from -1 to 1, y from -BB (bottom) to TOP (the knot).
+   makeTf bends those unit points into screen points for the current squish. */
+const N = 72, BB = 0.27, TOP = 0.95;
+const REST = [];
+for (let i = 0; i < N; i++) {
+  const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a);
+  const x = Math.sign(c) * Math.abs(c) ** (2 / 2.3);
+  const y = s >= 0 ? TOP * s ** (2 / 2.2) : -BB * Math.min(1, (-s) ** 0.35 * 1.15);
+  REST.push([x, y]);
+}
+const KNOT_Y = TOP - 0.04;
+const PLEATS = [];
+for (let i = 0; i < 7; i++) {
+  const a = (205 + i * 130 / 6) * Math.PI / 180, len = 0.5 + 0.07 * Math.sin(i * 1.7);
+  const ex = Math.cos(a) * len * 1.05, ey = KNOT_Y + Math.sin(a) * len * 0.62;
+  const qx = ex / 2 + Math.cos(a + Math.PI / 2) * 0.09, qy = (KNOT_Y + ey) / 2 + Math.sin(a + Math.PI / 2) * 0.06;
+  const pts = [];
+  for (let k = 1; k <= 7; k++) {
+    const t = k / 7, u = 1 - t;
+    pts.push([2 * u * t * qx + t * t * ex, u * u * KNOT_Y + 2 * u * t * qy + t * t * ey]);
+  }
+  PLEATS.push(pts);
+}
+// flour specks on raw dough, the same every time
+const SPECKS = [];
+{ let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 18; i++) { const x = r() * 1.5 - 0.75; SPECKS.push([x, -0.1 + r() * 0.85 * Math.sqrt(1 - x * x)]); } }
+
+function makeTf(o) {
+  const S = o.S, Sh = o.Sh || 0, dents = o.dents || [], size = o.size, base = o.base - (o.hop || 0);
+  return (ux, uy) => {
+    const h = (uy + BB) / (1 + BB);
+    let y = (uy + BB) * (1 - S);
+    let x = ux * (1 + S * 0.8 * (1 - Math.min(1, Math.abs(h - 0.35) * 0.9)));
+    x += Sh * y * 0.55;
+    for (const d of dents) y -= d.d * Math.exp(-(((x - d.x) / 0.3) ** 2)) * h * h;
+    return [o.cx + x * size, base - y * size];
+  };
+}
+function smoothPath(g, pts) {
+  const n = pts.length;
+  g.beginPath();
+  g.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  }
+  g.closePath();
+}
+function heartPath(g, x, y, s) {
+  g.beginPath(); g.moveTo(x, y + s * 0.9);
+  g.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.7, y - s * 1.2, x, y - s * 0.35);
+  g.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.1, x, y + s * 0.9);
+  g.closePath();
+}
+function starPath(g, x, y, r, rot = 0) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = rot - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  g.closePath();
+}
+
+/* ================= faces ================= */
+const FACE = {
+  eyes:   ['dots', 'sparkle', 'happy', 'sleepy', 'heart', 'star'],
+  mouth:  ['smile', 'open', 'cat', 'tongue', 'grin', 'ooh'],
+  cheeks: ['blush', 'hearts', 'freckles', 'none'],
+};
+const FACE_TITLE = { eyes: 'Eyes', mouth: 'Mouth', cheeks: 'Cheeks' };
+// The face is always drawn in dark brown, whatever the dough's colour: it looks more natural.
+const DARK_INK = '#3a2418', MOUTH_IN = '#7a2b2b', TONGUE = '#ff8a9a';
+
+function drawEye(g, x, y, u, type, ink, side) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 0.38 * u; g.lineCap = 'round'; g.lineJoin = 'round';
+  const hl = '#fff';
+  switch (type) {
+    case 'dots':
+      g.beginPath(); g.arc(0, 0, 0.62 * u, 0, TAU); g.fill();
+      g.fillStyle = hl; g.beginPath(); g.arc(-0.2 * u, -0.25 * u, 0.2 * u, 0, TAU); g.fill();
+      break;
+    case 'sparkle':
+      g.beginPath(); g.ellipse(0, 0, 0.9 * u, 1.05 * u, 0, 0, TAU); g.fill();
+      g.fillStyle = hl; g.beginPath(); g.arc(-0.3 * u, -0.38 * u, 0.36 * u, 0, TAU); g.fill();
+      g.beginPath(); g.arc(0.33 * u, 0.36 * u, 0.17 * u, 0, TAU); g.fill(); break;
+    case 'happy':
+      g.beginPath(); g.arc(0, 0.35 * u, 0.7 * u, Math.PI * 1.12, Math.PI * 1.88); g.stroke(); break;
+    case 'sleepy': case 'closed':
+      g.beginPath(); g.arc(0, -0.35 * u, 0.7 * u, Math.PI * 0.12, Math.PI * 0.88); g.stroke(); break;
+    case 'heart':
+      heartPath(g, 0, 0, 0.85 * u); g.fillStyle = '#ff4f7b'; g.fill(); g.lineWidth = 0.16 * u; g.stroke(); break;
+    case 'star':
+      starPath(g, 0, 0, 1.05 * u); g.fillStyle = '#ffc93c'; g.fill(); g.lineWidth = 0.16 * u; g.stroke(); break;
+    case 'squeeze': {
+      const s = -side;   // left eye ">", right eye "<"
+      g.beginPath(); g.moveTo(-0.5 * u * s, -0.55 * u); g.lineTo(0.5 * u * s, 0); g.lineTo(-0.5 * u * s, 0.55 * u); g.stroke(); break;
+    }
+  }
+  g.restore();
+}
+function drawMouth(g, x, y, u, type, ink) {
+  g.save(); g.translate(x, y);
+  g.strokeStyle = ink; g.lineWidth = 0.36 * u; g.lineCap = 'round'; g.lineJoin = 'round';
+  const D = (w, top, depth) => { g.beginPath(); g.moveTo(-w, top); g.lineTo(w, top); g.bezierCurveTo(w, top + depth, -w, top + depth, -w, top); g.closePath(); };
+  switch (type) {
+    case 'smile': g.beginPath(); g.arc(0, -0.55 * u, 1.1 * u, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); break;
+    case 'open':
+      D(0.95 * u, -0.1 * u, 1.7 * u); g.fillStyle = MOUTH_IN; g.fill();
+      g.save(); g.clip(); g.fillStyle = TONGUE; g.beginPath(); g.ellipse(0, 1.05 * u, 0.6 * u, 0.42 * u, 0, 0, TAU); g.fill(); g.restore();
+      g.lineWidth = 0.24 * u; g.stroke(); break;
+    case 'cat':
+      g.beginPath(); g.arc(-0.5 * u, -0.2 * u, 0.5 * u, 0.15, Math.PI - 0.15);
+      g.moveTo(0.5 * u + 0.5 * u * Math.cos(0.15), -0.2 * u + 0.5 * u * Math.sin(0.15));
+      g.arc(0.5 * u, -0.2 * u, 0.5 * u, 0.15, Math.PI - 0.15); g.stroke(); break;
+    case 'tongue':
+      g.fillStyle = TONGUE; g.beginPath();
+      g.moveTo(-0.05 * u, 0.25 * u); g.lineTo(-0.05 * u, 0.75 * u); g.arc(0.35 * u, 0.75 * u, 0.4 * u, Math.PI, 0, true); g.lineTo(0.75 * u, 0.15 * u); g.closePath(); g.fill();
+      g.lineWidth = 0.18 * u; g.stroke(); g.lineWidth = 0.36 * u;
+      g.beginPath(); g.arc(0, -0.55 * u, 1.1 * u, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); break;
+    case 'grin':
+      D(1.45 * u, -0.25 * u, 2 * u); g.fillStyle = MOUTH_IN; g.fill();
+      g.save(); g.clip(); g.fillStyle = '#fff'; g.fillRect(-1.5 * u, -0.3 * u, 3 * u, 0.5 * u); g.restore();
+      g.lineWidth = 0.24 * u; g.stroke(); break;
+    case 'ooh':
+      g.beginPath(); g.ellipse(0, 0.35 * u, 0.48 * u, 0.6 * u, 0, 0, TAU); g.fillStyle = MOUTH_IN; g.fill();
+      g.lineWidth = 0.24 * u; g.stroke(); break;
+  }
+  g.restore();
+}
+function drawCheeks(g, u, type, ink) {
+  for (const s of [-1, 1]) {
+    const x = s * 3.55 * u, y = 0.9 * u;
+    if (type === 'blush') { g.fillStyle = 'rgba(255,105,135,0.45)'; g.beginPath(); g.ellipse(x, y, 1.05 * u, 0.65 * u, 0, 0, TAU); g.fill(); }
+    else if (type === 'hearts') { heartPath(g, x, y, 0.62 * u); g.fillStyle = 'rgba(255,80,125,0.8)'; g.fill(); }
+    else if (type === 'freckles') {
+      g.fillStyle = ink; g.globalAlpha = 0.5;
+      for (const [dx, dy] of [[-0.55, 0.1], [0.05, 0.45], [0.6, 0.05]]) { g.beginPath(); g.arc(x + dx * u, y + dy * u, 0.2 * u, 0, TAU); g.fill(); }
+      g.globalAlpha = 1;
+    }
+  }
+}
+// o: {eyes, mouth, cheeks, ink, squeeze, happy, blink, sx, sy}
+function drawFace(g, x, y, u, o) {
+  g.save(); g.translate(x, y); g.scale(o.sx || 1, o.sy || 1);
+  if (o.cheeks && o.cheeks !== 'none') drawCheeks(g, u, o.cheeks, o.ink);
+  let eyes = o.eyes;
+  if (o.squeeze) eyes = 'squeeze';
+  else if (o.happy) eyes = 'happy';
+  else if (o.blink && /dots|sparkle|heart|star/.test(eyes)) eyes = 'closed';
+  if (eyes && eyes !== 'none') for (const s of [-1, 1]) drawEye(g, s * 2.3 * u, -0.6 * u, u, eyes, o.ink, s);
+  const mouth = o.squeeze ? 'open' : o.mouth;
+  if (mouth && mouth !== 'none') drawMouth(g, 0, 1.25 * u, u, mouth, o.ink);
+  g.restore();
+}
+
+/* ================= drawing the dumpling ================= */
+function blobPath(g, lobes, R) {
+  const n = lobes.length, pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * TAU; pts.push([Math.cos(a) * R * lobes[i], Math.sin(a) * R * lobes[i]]); }
+  smoothPath(g, pts);
+}
+function drawSplat(g, tf, o, d) {
+  const m = Math.min(1, d.m), a = (1 - m) ** 0.7;
+  if (a < 0.02) return;
+  const sp = d.splat, [x, y] = tf(sp.x, sp.y), R = sp.r * o.size;
+  g.save(); g.translate(x, y); g.rotate(sp.rot + m * 0.8);
+  g.scale((1 + m * 1.3) * (1 + o.S * 0.4), (1 - m * 0.35) * (1 - o.S * 0.45));
+  g.globalAlpha = a;
+  blobPath(g, sp.lobes, R); g.fillStyle = rgb(PAINTS[d.c].rgb); g.fill();
+  g.lineWidth = R * 0.07; g.strokeStyle = 'rgba(60,30,20,0.2)'; g.stroke();
+  g.globalAlpha = a * 0.5; g.fillStyle = '#fff';
+  g.beginPath(); g.ellipse(-R * 0.3, -R * 0.35, R * 0.28, R * 0.13, -0.5, 0, TAU); g.fill();
+  g.restore();
+}
+// o: {cx, base, size, S, Sh, hop, dents, color, splats, face, steamed, squeeze, happy, blink}
+function drawDumpling(g, o) {
+  const tf = makeTf(o), size = o.size, col = o.color;
+  const pts = REST.map(p => tf(p[0], p[1]));
+  const top = tf(0, TOP), bot = tf(0, -BB);
+  // shadow on the board
+  const lift = Math.min(0.6, (o.hop || 0) / (size * 2));
+  g.fillStyle = `rgba(74,44,29,${0.2 * (1 - lift)})`;
+  g.beginPath(); g.ellipse(o.cx, o.base + size * 0.03, size * (1.02 + Math.max(0, o.S) * 0.55) * (1 - lift * 0.5), size * 0.15 * (1 - lift * 0.5), 0, 0, TAU); g.fill();
+  // body
+  smoothPath(g, pts);
+  const body = g.createRadialGradient(o.cx - size * 0.35, top[1] + size * 0.3, size * 0.08, o.cx, (top[1] + bot[1]) / 2, size * 1.35);
+  body.addColorStop(0, rgb(mix3(col, [255, 255, 255], o.steamed ? 0.5 : 0.32)));
+  body.addColorStop(0.55, rgb(col));
+  body.addColorStop(1, rgb(mix3(col, [60, 30, 20], 0.32)));
+  g.fillStyle = body; g.fill();
+  g.save(); g.clip();
+  const shade = g.createLinearGradient(0, bot[1] - size * 0.45, 0, bot[1]);
+  shade.addColorStop(0, 'rgba(80,40,20,0)'); shade.addColorStop(1, 'rgba(80,40,20,0.22)');
+  g.fillStyle = shade; g.fillRect(o.cx - size * 2, bot[1] - size * 0.45, size * 4, size * 0.5);
+  for (const d of o.splats || []) drawSplat(g, tf, o, d);
+  // pleats gathered into a knot at the top
+  const dark = rgba(mix3(col, [60, 30, 20], 0.55), 0.3), light = rgba(mix3(col, [255, 255, 255], 0.6), 0.45);
+  g.lineCap = 'round';
+  for (const pl of PLEATS) {
+    const sp = [tf(0, KNOT_Y), ...pl.map(p => tf(p[0], p[1]))];
+    g.beginPath(); sp.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.strokeStyle = dark; g.lineWidth = size * 0.03; g.stroke();
+    g.beginPath(); sp.forEach((p, i) => i ? g.lineTo(p[0] + size * 0.018, p[1] + size * 0.008) : g.moveTo(p[0] + size * 0.018, p[1]));
+    g.strokeStyle = light; g.lineWidth = size * 0.014; g.stroke();
+  }
+  const kn = tf(0, KNOT_Y);
+  g.beginPath(); g.ellipse(kn[0], kn[1], size * 0.11 * (1 + o.S * 0.3), size * 0.06 * (1 - o.S * 0.4), 0, 0, TAU);
+  g.fillStyle = rgb(mix3(col, [255, 255, 255], 0.25)); g.fill(); g.strokeStyle = dark; g.lineWidth = size * 0.02; g.stroke();
+  if (o.steamed) {
+    g.fillStyle = 'rgba(255,255,255,0.5)';
+    const s1 = tf(-0.48, 0.5);
+    g.beginPath(); g.ellipse(s1[0], s1[1], size * 0.2, size * 0.08, -0.6, 0, TAU); g.fill();
+    const s2 = tf(-0.22, 0.72);
+    g.beginPath(); g.arc(s2[0], s2[1], size * 0.035, 0, TAU); g.fill();
+  } else {
+    g.fillStyle = 'rgba(255,255,255,0.55)';
+    for (const [x, y] of SPECKS) { const p = tf(x, y); g.beginPath(); g.arc(p[0], p[1], Math.max(0.8, size * 0.011), 0, TAU); g.fill(); }
+  }
+  g.restore();
+  smoothPath(g, pts);
+  g.lineWidth = Math.max(1.5, size * 0.026); g.strokeStyle = rgba(mix3(col, [70, 35, 20], 0.5), 0.9); g.stroke();
+  // face
+  const f = tf(0, 0.28);
+  drawFace(g, f[0], f[1], size * 0.105, {
+    ...o.face, ink: DARK_INK,
+    squeeze: o.squeeze, happy: o.happy, blink: o.blink,
+    sx: 1 + Math.max(0, o.S) * 0.45, sy: 1 - o.S * 0.7,
+  });
+}
+
+/* ================= the steamer ================= */
+function basketGeo(size) {
+  const R = size * 1.28, H = size * 0.62, ry = R * 0.26, yb = base + size * 0.05;
+  return { R, H, ry, yb, yr: yb - H, lidH: size * 0.66 };
+}
+function drawBasketBack(g, k) {
+  g.fillStyle = '#9b6533'; g.beginPath(); g.ellipse(cx, k.yr, k.R, k.ry, 0, 0, TAU); g.fill();
+  g.fillStyle = '#b88044'; g.beginPath(); g.ellipse(cx, k.yr + k.ry * 0.18, k.R * 0.93, k.ry * 0.78, 0, Math.PI, TAU); g.fill();
+  g.strokeStyle = '#a5703a'; g.lineWidth = k.R * 0.07; g.beginPath(); g.ellipse(cx, k.yr, k.R, k.ry, 0, Math.PI, TAU); g.stroke();
+}
+function drawBasketFront(g, k) {
+  g.beginPath(); g.moveTo(cx - k.R, k.yr);
+  g.ellipse(cx, k.yr, k.R, k.ry, 0, Math.PI, 0, true);
+  g.lineTo(cx + k.R, k.yb);
+  g.ellipse(cx, k.yb, k.R, k.ry, 0, 0, Math.PI, false);
+  g.closePath();
+  const gr = g.createLinearGradient(cx - k.R, 0, cx + k.R, 0);
+  gr.addColorStop(0, '#b98243'); gr.addColorStop(0.35, '#f2d08e'); gr.addColorStop(0.6, '#e3b46c'); gr.addColorStop(1, '#a8733a');
+  g.fillStyle = gr; g.fill();
+  g.save(); g.clip();
+  g.strokeStyle = 'rgba(120,70,25,0.35)'; g.lineWidth = Math.max(1, k.R * 0.012);
+  for (let i = -7; i <= 7; i++) {
+    const u = Math.sin(i / 7.6 * Math.PI / 2), x = cx + k.R * u, dy = k.ry * Math.sqrt(1 - u * u);
+    g.beginPath(); g.moveTo(x, k.yr + dy); g.lineTo(x, k.yb + dy); g.stroke();
+  }
+  g.strokeStyle = '#b07a3c'; g.lineWidth = k.R * 0.07;
+  g.beginPath(); g.ellipse(cx, k.yb - k.H * 0.2, k.R, k.ry, 0, Math.PI, 0, true); g.stroke();
+  g.restore();
+  g.strokeStyle = '#c38b4b'; g.lineWidth = k.R * 0.07;
+  g.beginPath(); g.ellipse(cx, k.yr, k.R, k.ry, 0, Math.PI, 0, true); g.stroke();
+}
+function drawLid(g, k, x, y, alpha) {
+  const R = k.R * 1.05, ry = k.ry * 1.05, h = k.lidH;
+  g.save(); g.globalAlpha = alpha;
+  g.beginPath(); g.moveTo(x - R, y);
+  g.ellipse(x, y, R, ry, 0, Math.PI, 0, true);
+  g.bezierCurveTo(x + R, y - h * 1.33, x - R, y - h * 1.33, x - R, y);
+  g.closePath();
+  const gr = g.createRadialGradient(x - R * 0.3, y - h * 0.9, R * 0.05, x, y - h * 0.3, R * 1.1);
+  gr.addColorStop(0, '#f7dca0'); gr.addColorStop(0.6, '#e2b066'); gr.addColorStop(1, '#b07a3c');
+  g.fillStyle = gr; g.fill();
+  g.strokeStyle = '#a5703a'; g.lineWidth = R * 0.04; g.stroke();
+  g.save(); g.clip();
+  g.strokeStyle = 'rgba(130,80,30,0.35)'; g.lineWidth = R * 0.02;
+  for (let i = 1; i <= 3; i++) {
+    const f = i * 0.24;
+    g.beginPath(); g.ellipse(x, y - h * f, R * Math.sqrt(1 - f) * 0.98, ry * (1 - f * 0.6), 0, 0, Math.PI); g.stroke();
+  }
+  g.restore();
+  g.fillStyle = '#b07a3c'; g.beginPath();
+  g.roundRect(x - R * 0.13, y - h - R * 0.07, R * 0.26, R * 0.12, R * 0.05); g.fill();
+  g.restore();
+}
+
+/* ================= particles: steam and sparkles ================= */
+const parts = [];
+function puff(x, y, big) {
+  if (parts.length > 220) return;
+  parts.push({ k: 'puff', x, y, vx: rand(-14, 14), vy: -rand(30, 70) * (big ? 1.8 : 1), r: rand(8, 16) * (big ? 1.5 : 1), life: 0, max: rand(1, 1.8) });
+}
+function sparkle(x, y, n, spread) {
+  const cols = ['#ffd23f', '#ff8fb1', '#8fd3ff', '#b28dff', '#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), v = rand(0.4, 1) * spread;
+    parts.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spread * 0.4, life: 0, max: rand(0.7, 1.2), rot: rand(0, TAU), vr: rand(-4, 4), s: rand(5, 10), c: cols[i % cols.length] });
+  }
+}
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life += dt;
+    if (p.life >= p.max) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.k === 'puff') { p.r += dt * 18; p.vx *= 0.98; }
+    else { p.vy += 260 * dt; p.vx *= 0.97; p.rot += p.vr * dt; }
+  }
+}
+function drawParts(g) {
+  for (const p of parts) {
+    const f = p.life / p.max;
+    if (p.k === 'puff') {
+      g.fillStyle = `rgba(255,255,255,${0.6 * Math.sin(Math.PI * Math.min(1, f * 1.2))})`;
+      g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill();
+    } else {
+      g.globalAlpha = 1 - f * f; g.fillStyle = p.c;
+      starPath(g, p.x, p.y, p.s, p.rot); g.fill(); g.globalAlpha = 1;
+    }
+  }
+}
+
+/* ================= state ================= */
+let dollops = [];          // paint on the dough: {c, m (0 = blob, 1 = mixed in), splat}
+const flights = [];        // paint in the air on its way from a tin
+const face = { eyes: 'dots', mouth: 'smile', cheeks: 'blush' };
+const soft = { S: 0, W: 0, Wv: 0, Sh: 0, Shv: 0, hop: 0, hopV: 0 };
+const ptrs = new Map();
+let fading = [];           // dents left by fingers, rising back slowly
+let pressT = 0, giggled = false, deep = 0, prevS = 0, prevSoft = 0, moveAcc = 0;
+let blinkT = 3, blinking = 0, happyT = 0;
+let wasMixed = false, everSquished = false, everPainted = false, idleT = 0;
+let busy = false, steam = null, appear = 1, appearing = false, finalColor = null;
+let T = 0, SW = 1, SH = 1, DPR = 1, cx = 0, base = 0, size = 100;
+let lastTf = null, stageBox = { left: 0, top: 0 };
+
+const stage = $('stage'), sg = stage.getContext('2d');
+const fx = $('fx'), fg = fx.getContext('2d');
+const wrap = $('stage-wrap'), hint = $('hint'), cnameEl = $('cname'), recipeEl = $('recipe');
+
+function counts(list = dollops) {
+  const p = { r: 0, y: 0, b: 0, w: 0, k: 0 };
+  for (const d of list) p[d.c]++;
+  return p;
+}
+function displayColor() {
+  const p = { r: 0, y: 0, b: 0, w: 0, k: 0 };
+  let s = 0;
+  for (const d of dollops) { const m = Math.min(1, d.m); p[d.c] += m; s += m; }
+  if (s <= 0) return DOUGH;
+  return mix3(DOUGH, mixColor(p), Math.min(1, s));
+}
+const allMixed = () => dollops.length > 0 && dollops.every(d => d.m >= 1);
+
+/* ================= layout ================= */
+function resize() {
+  const r = wrap.getBoundingClientRect();
+  SW = Math.max(1, r.width); SH = Math.max(1, r.height);
+  stageBox = { left: r.left, top: r.top };
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  stage.width = Math.round(SW * DPR); stage.height = Math.round(SH * DPR);
+  size = Math.min(SW * 0.3, SH * 0.33);
+  cx = SW / 2; base = SH * 0.8;
+  fx.width = Math.round(innerWidth * DPR); fx.height = Math.round(innerHeight * DPR);
+}
+new ResizeObserver(resize).observe(wrap);
+addEventListener('resize', resize);
+
+/* ================= paint tins ================= */
+function potSVG(c) {
+  const p = PAINTS[c], dark = c === 'r' || c === 'b' || c === 'k';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M14 30V84Q14 95 50 95Q86 95 86 84V30Z" fill="url(#metal)" stroke="#7b8590" stroke-width="2.5"/>
+    <rect x="14" y="45" width="72" height="30" fill="currentColor"/>
+    <path d="M14 45h72M14 75h72" stroke="rgba(0,0,0,.18)" stroke-width="2"/>
+    <text x="50" y="66" text-anchor="middle" font-size="${c === 'y' ? 15 : 17}" fill="${dark ? '#fff' : '#4a2c1d'}">${p.name}</text>
+    <ellipse cx="50" cy="30" rx="36" ry="11" fill="#dfe4e9" stroke="#7b8590" stroke-width="2.5"/>
+    <ellipse cx="50" cy="31" rx="30" ry="8" fill="currentColor" stroke="rgba(0,0,0,.15)" stroke-width="1"/>
+    <path d="M64 36q5 0 6 6v8q0 4-3 4t-3-4z" fill="currentColor" stroke="rgba(0,0,0,.12)" stroke-width="1"/>
+    <ellipse cx="41" cy="29" rx="9" ry="2.5" fill="#fff" opacity=".5"/>
+  </svg>`;
+}
+for (const c of ORDER) {
+  const b = document.createElement('button');
+  b.className = 'pot'; b.dataset.c = c; b.style.color = rgb(PAINTS[c].rgb);
+  b.setAttribute('aria-label', PAINTS[c].name + ' paint');
+  b.innerHTML = potSVG(c);
+  b.addEventListener('click', () => addPaint(c, b));
+  b.addEventListener('animationend', () => b.classList.remove('shake'));
+  $('pots').appendChild(b);
+}
+function makeSplat() {
+  let best = null, bestD = -1;
+  for (let i = 0; i < 10; i++) {
+    const x = rand(-0.58, 0.58), y = rand(0.02, 0.62 * Math.sqrt(1 - x * x));
+    let d = 9;
+    for (const o of [...dollops, ...flights]) d = Math.min(d, Math.hypot(o.splat.x - x, o.splat.y - y));
+    if (d > bestD) { bestD = d; best = { x, y }; }
+  }
+  return { ...best, r: rand(0.16, 0.22), rot: rand(0, TAU), lobes: Array.from({ length: 9 }, () => rand(0.78, 1.15)) };
+}
+function addPaint(c, pot) {
+  unlock();
+  if (busy || appear < 1) return;
+  const all = [...dollops, ...flights];
+  if (all.filter(d => d.c === c).length >= MAX_EACH || all.length >= MAX_TOTAL) {
+    pot.classList.remove('shake'); void pot.offsetWidth; pot.classList.add('shake');
+    sfx('nope'); return;
+  }
+  const r = pot.getBoundingClientRect();
+  sfx('tin', { pan: screenPan(r.left + r.width / 2) }); say(cap(PAINTS[c].name) + '!');
+  everPainted = true; idleT = 0;
+  flights.push({ c, splat: makeSplat(), t: 0, sx: r.left + r.width / 2, sy: r.top + r.height * 0.32 });
+}
+function land(f) {
+  dollops.push({ c: f.c, m: 0, splat: f.splat });
+  sfx('splat', { pan: screenPan(stageBox.left + cx) + f.splat.x * 0.5 }); soft.Wv += 2.2;
+  renderRecipe(recipeEl, counts(), f.c);
+  updateLabel();
+}
+function updateFlights(dt) {
+  fg.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fg.clearRect(0, 0, innerWidth, innerHeight);
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const f = flights[i];
+    f.t += dt / 0.42;
+    const tp = lastTf ? lastTf(f.splat.x, f.splat.y) : [cx, base];
+    const ex = stageBox.left + tp[0], ey = stageBox.top + tp[1];
+    if (f.t >= 1) { flights.splice(i, 1); land(f); continue; }
+    const t = easeInOut(f.t), x = lerp(f.sx, ex, t);
+    const y = lerp(f.sy, ey, t) - Math.sin(Math.PI * f.t) * Math.max(80, Math.abs(ex - f.sx) * 0.35);
+    const R = lerp(15, f.splat.r * size * 0.8, f.t);
+    fg.fillStyle = rgb(PAINTS[f.c].rgb);
+    fg.beginPath(); fg.ellipse(x, y, R * (1 - f.t * 0.15), R * (1 + Math.sin(Math.PI * f.t) * 0.25), 0, 0, TAU); fg.fill();
+    fg.strokeStyle = 'rgba(60,30,20,0.25)'; fg.lineWidth = 2; fg.stroke();
+    fg.fillStyle = 'rgba(255,255,255,0.55)';
+    fg.beginPath(); fg.ellipse(x - R * 0.3, y - R * 0.35, R * 0.3, R * 0.16, -0.5, 0, TAU); fg.fill();
+  }
+}
+
+/* ================= recipe dots and colour name ================= */
+function renderRecipe(el, p, fresh) {
+  el.textContent = '';
+  for (const c of ORDER) for (let i = 0; i < p[c]; i++) {
+    const s = document.createElement('i');
+    s.className = 'dot' + (i === 0 && el.childElementCount ? ' gap' : '') + (fresh === c && i === p[c] - 1 ? ' land' : '');
+    s.style.setProperty('--c', rgb(PAINTS[c].rgb));
+    el.appendChild(s);
+  }
+}
+function updateLabel() {
+  let text, wait = true;
+  if (!dollops.length) text = flights.length ? '…' : 'Add some paint!';
+  else if (!allMixed()) text = 'Squish to mix!';
+  else { text = cap(colorName(counts())); wait = false; }
+  if (cnameEl.textContent !== text) {
+    cnameEl.textContent = text;
+    cnameEl.classList.toggle('wait', wait);
+    if (!wait) { cnameEl.classList.remove('pop'); void cnameEl.offsetWidth; cnameEl.classList.add('pop'); }
+  }
+}
+function onMixed() {
+  updateLabel();
+  sfx('mixed');
+  say(cap(colorName(counts())) + '!');
+  const top = lastTf ? lastTf(0, TOP) : [cx, base - size];
+  sparkle(top[0], top[1], 10, 160);
+}
+
+/* ================= face buttons ================= */
+const optIcons = [];
+let iconColor = null, iconT = -1;
+for (const grp of Object.keys(FACE)) {
+  const sec = document.createElement('div'); sec.className = 'group';
+  sec.innerHTML = `<h2>${FACE_TITLE[grp]}</h2>`;
+  const box = document.createElement('div'); box.className = 'opts';
+  for (const v of FACE[grp]) {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.dataset.group = grp; b.dataset.value = v;
+    b.setAttribute('aria-label', `${v} ${grp}`);
+    b.setAttribute('aria-pressed', face[grp] === v);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 120;
+    b.appendChild(cv); box.appendChild(b);
+    optIcons.push({ cv, grp, v });
+    b.addEventListener('click', () => {
+      unlock();
+      if (busy) return;
+      face[grp] = v;
+      for (const o of box.children) o.setAttribute('aria-pressed', o === b);
+      sfx('boop'); happyT = 0.7; soft.hopV = Math.max(soft.hopV, size * 1.6); idleT = 0;
+    });
+  }
+  sec.appendChild(box); $('face').appendChild(sec);
+}
+function drawIcons(col) {
+  const ink = DARK_INK;
+  for (const { cv, grp, v } of optIcons) {
+    const g = cv.getContext('2d');
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 60, 60);
+    const gr = g.createRadialGradient(22, 20, 3, 30, 32, 34);
+    gr.addColorStop(0, rgb(mix3(col, [255, 255, 255], 0.3))); gr.addColorStop(0.6, rgb(col)); gr.addColorStop(1, rgb(mix3(col, [60, 30, 20], 0.25)));
+    g.fillStyle = gr; g.beginPath(); g.ellipse(30, 31, 26, 23, 0, 0, TAU); g.fill();
+    g.strokeStyle = rgba(mix3(col, [70, 35, 20], 0.5), 0.6); g.lineWidth = 1.5; g.stroke();
+    const f = { eyes: 'none', mouth: 'none', cheeks: 'none', ink };
+    if (grp === 'eyes') drawFace(g, 30, 33.6, 6, { ...f, eyes: v });
+    else if (grp === 'mouth') drawFace(g, 30, 19.5, 8, { ...f, mouth: v });
+    else drawFace(g, 30, 30, 5, { ...f, eyes: 'dots', mouth: 'smile', cheeks: v });
+  }
+}
+
+/* ================= squishing ================= */
+function localPt(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+stage.addEventListener('pointerdown', e => {
+  unlock();
+  if (busy || appear < 1) return;
+  e.preventDefault();
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+  const [x, y] = localPt(e);
+  if (!ptrs.size) { pressT = 0; giggled = false; deep = 0; }
+  ptrs.set(e.pointerId, { x, y, x0: x, y0: y, t0: T, moved: 0, d: 0 });
+  everSquished = true; idleT = 0;
+});
+stage.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) return;
+  const [x, y] = localPt(e), dist = Math.hypot(x - p.x, y - p.y);
+  p.moved += dist; p.x = x; p.y = y; moveAcc += dist;
+  // rolling the dough around mixes the paint too
+  const k = dist / size * 0.22;
+  for (const d of dollops) d.m = Math.min(1, d.m + k);
+});
+function endPtr(e) {
+  const p = ptrs.get(e.pointerId);
+  if (!p) return;
+  ptrs.delete(e.pointerId);
+  fading.push({ x: (p.x - cx) / size, d: p.d });
+  if (T - p.t0 < 0.22 && p.moved < 14 && !busy) {
+    // a quick tap: boop! it hops
+    sfx('boop', { pan: doughPan(p.x) }); happyT = 0.6;
+    soft.hopV = Math.max(soft.hopV, size * 2.6);
+    for (const d of dollops) d.m = Math.min(1, d.m + 0.12);
+  } else if (!ptrs.size && deep > 0.25) { sfx('rise', { pan: doughPan(p.x) }); fizzing = true; }
+}
+stage.addEventListener('pointerup', endPtr);
+stage.addEventListener('pointercancel', endPtr);
+
+function updateSoft(dt) {
+  const n = ptrs.size;
+  if (n) {
+    pressT += dt;
+    let dy = 0, dx = 0;
+    for (const p of ptrs.values()) { dy += p.y - p.y0; dx += p.x - p.x0; }
+    dy /= n; dx /= n;
+    const tgt = clamp(0.16 + Math.min(1, pressT / 1.2) * 0.3 + dy / size * 0.55 + (n - 1) * 0.08, -0.22, 0.55);
+    soft.S += (tgt - soft.S) * Math.min(1, dt * 10);
+    soft.Sh += (clamp(dx / size * 0.9, -0.6, 0.6) - soft.Sh) * Math.min(1, dt * 12); soft.Shv = 0;
+    if (pressT > 1.2 && !giggled) { giggled = true; sfx('giggle'); }
+    deep = Math.max(deep, soft.S);
+    for (const p of ptrs.values()) p.d = clamp(0.05 + Math.max(0, soft.S) * 0.4, 0, 0.26);
+    for (const d of dollops) d.m = Math.min(1, d.m + (0.35 + Math.max(0, soft.S)) * dt * 0.75);
+  } else {
+    soft.S -= soft.S * Math.min(1, dt * 1.4);      // slow rise, like a real squishy
+    soft.Shv += (-90 * soft.Sh - 6 * soft.Shv) * dt; soft.Sh += soft.Shv * dt;
+  }
+  for (const f of fading) f.d -= f.d * Math.min(1, dt * 1.4);
+  fading = fading.filter(f => f.d > 0.004);
+  soft.Wv += (-160 * soft.W - 7 * soft.Wv) * dt; soft.W += soft.Wv * dt;
+  if (soft.hop > 0 || soft.hopV > 0) {
+    soft.hopV -= size * 9 * dt; soft.hop += soft.hopV * dt;
+    if (soft.hop <= 0) { soft.Wv += Math.min(5, -soft.hopV / size * 1.4); soft.hop = 0; soft.hopV = 0; }
+  }
+  const s = soft.S + soft.W;
+  let px = cx;
+  if (n) { px = 0; for (const p of ptrs.values()) px += p.x; px /= n; }
+  const pan = doughPan(px), low = 1 + (n > 1 ? 0.35 : 0);
+  if (s > 0.15 && prevS <= 0.15) sfx('squish', { pan, low });
+  if (n && soft.S > 0.38 && prevSoft <= 0.38) sfx('pfff', { pan });
+  const stick = dollops.length ? dollops.reduce((a, d) => a + (1 - d.m), 0) / dollops.length : 0;
+  squishSound(dt, n, moveAcc / size / Math.max(dt, 1e-3), Math.abs(soft.S - prevSoft) / Math.max(dt, 1e-3), stick, pan);
+  moveAcc = 0; prevSoft = soft.S;
+  prevS = s;
+}
+// stereo position of a point on the stage (stage x) or on the screen (page x)
+function doughPan(x) { return clamp((x - cx) / size * 0.6, -0.8, 0.8); }
+function screenPan(x) { return clamp((x / innerWidth * 2 - 1) * 0.8, -0.8, 0.8); }
+
+/* ================= steaming ================= */
+const STEAM_END = 6.6;
+let tadaTimer = 0;
+function startSteam() {
+  unlock();
+  if (busy || appear < 1) return;
+  for (const f of flights.splice(0)) land(f);
+  for (const d of dollops) d.m = 1;
+  wasMixed = allMixed();
+  updateLabel();
+  finalColor = displayColor();
+  busy = true; document.body.classList.add('busy');
+  ptrs.clear(); fading = []; soft.S = 0; soft.Sh = 0; soft.hop = 0; soft.hopV = 0;
+  steam = { t: 0, done: {} };
+  if (AC.bed) AC.bed.g.gain.setTargetAtTime(0, AC.ctx.currentTime, 0.05);   // the squish layer isn't updated while steaming
+  sfx('whoosh');
+}
+function once(key, at) { if (steam.t >= at && !steam.done[key]) { steam.done[key] = true; return true; } return false; }
+function updateSteam(dt) {
+  steam.t += dt;
+  const t = steam.t, k = basketGeo(size);
+  if (once('lid', 1.15)) { sfx('lid'); soft.Wv += 1.2; }
+  if (once('hiss', 1.2)) hiss(3.2);
+  if (t > 1.2 && t < 4.4) {
+    if (Math.random() < dt * 22) sfx('bubble');
+    if (Math.random() < dt * 14) puff(cx + rand(-k.R, k.R) * 0.9, k.yr - rand(0, k.lidH * 0.7));
+  }
+  if (once('ding', 4.4)) { sfx('ding'); sfx('lift'); for (let i = 0; i < 14; i++) puff(cx + rand(-k.R, k.R), k.yr - rand(0, k.lidH), true); }
+  if (once('pomf', 4.9)) {
+    sfx('pomf'); sfx('tada'); happyT = 1.8;
+    const name = colorName(counts());
+    // the brass plays the "ta-da"; the voice comes in after it, brighter than usual
+    clearTimeout(tadaTimer);
+    tadaTimer = setTimeout(() => say(`${cap(an(name))} dumpling!`, true, { pitch: 1.4, rate: 1.0 }), 750);
+    sparkle(cx, base - size * 1.4, 22, 260);
+  }
+  if (t >= STEAM_END) finishSteam();
+}
+function finishSteam() {
+  const c = counts();
+  shelf.unshift({ parts: c, color: finalColor.map(v => Math.round(v)), eyes: face.eyes, mouth: face.mouth, cheeks: face.cheeks, made: Date.now() });
+  saveShelf();
+  steam = null; busy = false; document.body.classList.remove('busy');
+  dollops = []; wasMixed = false; renderRecipe(recipeEl, counts()); updateLabel();
+  appear = 0; appearing = false;
+  openShelf();
+}
+// values the scene needs while steaming: basket size, dough scale, lid position...
+function steamScene() {
+  const t = steam.t, k = basketGeo(size);
+  let bs = 1, ba = 1, ds = 0.8, hop = 0, lid = null;
+  if (t < 0.8) { bs = easeOutBack(t / 0.8); ds = lerp(1, 0.8, easeOut(t / 0.8)); }
+  if (t > 5.6) { const p = Math.min(1, (t - 5.6) / 0.4); bs = 1 + p * 0.1; ba = 1 - p; ds = lerp(0.8, 1, easeOut(Math.min(1, (t - 5.6) / 0.5))); }
+  if (t >= 0.8 && t < 1.2) { const p = (t - 0.8) / 0.4; lid = { x: cx, y: lerp(k.yr - size * 2.2, k.yr, easeIn(p)), a: Math.min(1, p * 3) }; }
+  else if (t >= 1.2 && t < 4.4) lid = { x: cx + Math.sin(t * 38) * 1.5 * (t > 1.5 ? 1 : 0), y: k.yr - Math.abs(Math.sin(t * 19)) * 2, a: 1 };
+  else if (t >= 4.4 && t < 4.9) { const p = (t - 4.4) / 0.5; lid = { x: cx + size * 1.4 * easeOut(p), y: k.yr - size * 1.9 * easeOut(p), a: 1 - p }; }
+  if (t >= 4.9 && t < 5.6) hop = Math.sin(Math.PI * (t - 4.9) / 0.7) * size * 0.9;
+  else if (t >= 5.6) { const p = Math.min(1, (t - 5.6) / 1); hop = Math.abs(Math.sin(p * 3 * Math.PI)) * size * 0.22 * (1 - p); }
+  const jig = t > 1.2 && t < 4.4 ? Math.sin(t * 31) * 1.2 : 0;
+  return { k, bs, ba, ds, hop, lid, jig, steamed: t >= 4.9, sleepy: t >= 1 && t < 4.9 };
+}
+
+/* ================= shelf ================= */
+const SHELF_KEY = 'dumpling-squish-shelf-v1';
+let shelf = [];
+try {
+  const s = JSON.parse(localStorage.getItem(SHELF_KEY) || '[]');
+  if (Array.isArray(s)) shelf = s.filter(i => i && i.parts && Array.isArray(i.color));
+} catch (e) { /* storage unavailable or damaged */ }
+function saveShelf() { try { localStorage.setItem(SHELF_KEY, JSON.stringify(shelf)); } catch (e) { /* storage full or unavailable */ } }
+function drawThumb(cv, item) {
+  const g = cv.getContext('2d');
+  g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 170, 140);
+  drawDumpling(g, { cx: 85, base: 131, size: 64, S: 0, color: item.color, face: { eyes: item.eyes, mouth: item.mouth, cheeks: item.cheeks }, steamed: true });
+}
+// the shelf only opens after steaming, with the new dumpling first
+function openShelf() {
+  const grid = $('grid');
+  grid.textContent = '';
+  shelf.forEach((item, i) => {
+    const b = document.createElement('button');
+    const name = colorName(item.parts);
+    b.className = 'cell' + (i === 0 ? ' new' : '');
+    b.setAttribute('aria-label', `${name} dumpling`);
+    const cv = document.createElement('canvas'); cv.width = 340; cv.height = 280;
+    drawThumb(cv, item);
+    const dots = document.createElement('div'); dots.className = 'recipe';
+    renderRecipe(dots, item.parts);
+    b.append(cv, dots);
+    b.addEventListener('click', () => {
+      unlock();
+      b.classList.remove('boing', 'new'); void b.offsetWidth; b.classList.add('boing');
+      sfx('boop'); say(cap(name === 'plain' ? 'plain dough' : name) + '!');
+    });
+    grid.appendChild(b);
+  });
+  $('shelf').hidden = false;
+  $('shelf').scrollTop = 0;
+  sfx('chime'); setTimeout(() => sfx('thump'), 260);
+}
+function closeShelf() {
+  $('shelf').hidden = true;
+  if (appear < 1) appearing = true;
+  sfx('whoosh');
+}
+$('new').addEventListener('click', () => { unlock(); closeShelf(); });
+
+/* ================= other buttons ================= */
+$('steam').addEventListener('click', startSteam);
+$('restart').addEventListener('click', () => {
+  unlock();
+  if (busy) return;
+  if (!dollops.length && !flights.length) { soft.Wv += 2; sfx('boop'); return; }
+  flights.length = 0; dollops = []; wasMixed = false;
+  renderRecipe(recipeEl, counts()); updateLabel();
+  sfx('whoosh'); soft.Wv += 3; idleT = 0;
+});
+const muteBtn = $('mute');
+function showMute() { muteBtn.classList.toggle('muted', AC.muted); muteBtn.setAttribute('aria-pressed', AC.muted); }
+showMute();
+muteBtn.addEventListener('click', () => {
+  AC.muted = !AC.muted;
+  try { localStorage.setItem('ds-muted', AC.muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+  const c = ensureAudio();
+  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : 0.55, c.currentTime, 0.02);
+  if (AC.muted && 'speechSynthesis' in window) speechSynthesis.cancel();
+  showMute();
+  if (!AC.muted) sfx('boop');
+});
+$('home').addEventListener('click', e => {
+  if (dollops.length && !busy) { e.preventDefault(); $('leave').hidden = false; }
+});
+$('stay').addEventListener('click', () => { $('leave').hidden = true; });
+$('go').addEventListener('click', () => { location.href = $('home').href; });
+function unlock() { ensureAudio(); }
+document.addEventListener('visibilitychange', () => {
+  if (!AC.ctx) return;
+  if (document.hidden) { AC.ctx.suspend().catch(() => {}); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  else AC.ctx.resume().catch(() => {});
+});
+
+/* ================= main loop ================= */
+function showHint() {
+  let want = '';
+  if (!busy && appear >= 1) {
+    if (!everSquished && T > 1) want = 'Squish me!';
+    else if (dollops.length && !allMixed() && !ptrs.size && idleT > 2.5) want = 'Squish to mix the paint!';
+    else if (!dollops.length && !everPainted && idleT > 5) want = 'Tap a paint tin!';
+  }
+  if (want) hint.textContent = want;
+  hint.classList.toggle('show', !!want);
+}
+function render() {
+  const g = sg;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, SW, SH);
+  // wooden board
+  const bx = size * 1.75, by = size * 0.36, byy = base + size * 0.1;
+  g.fillStyle = '#c48d55'; g.beginPath(); g.ellipse(cx, byy + size * 0.07, bx, by, 0, 0, TAU); g.fill();
+  g.fillStyle = '#e8c08e'; g.beginPath(); g.ellipse(cx, byy, bx, by, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(170,110,55,0.3)'; g.lineWidth = 2;
+  for (const f of [0.45, 0.7, 0.88]) { g.beginPath(); g.ellipse(cx + size * 0.1, byy + by * 0.05, bx * f, by * f, 0, 0.3, Math.PI * 0.9); g.stroke(); }
+
+  const sc = steam ? steamScene() : null;
+  const ds = (sc ? sc.ds : 1) * easeOutBack(clamp(appear, 0, 1));
+  const S = sc ? 0 : soft.S + soft.W, hop = sc ? sc.hop : soft.hop;
+  const dents = [];
+  if (!sc) { for (const p of ptrs.values()) dents.push({ x: (p.x - cx) / size, d: p.d }); dents.push(...fading); }
+  const col = sc ? finalColor : displayColor();
+  const o = {
+    cx: cx + (sc ? sc.jig : 0), base, size: size * Math.max(0.001, ds), S: clamp(S, -0.3, 0.7), Sh: sc ? 0 : soft.Sh, hop,
+    dents, color: col, splats: sc ? [] : dollops, face, steamed: sc ? sc.steamed : false,
+    squeeze: !sc && S > 0.3, happy: happyT > 0 || hop > size * 0.08, blink: blinking > 0,
+  };
+  if (sc && sc.sleepy) o.face = { ...face, eyes: 'sleepy', mouth: 'smile' };
+  lastTf = makeTf(o);
+  if (sc && sc.bs > 0.01) {
+    g.save(); g.globalAlpha = sc.ba;
+    g.translate(cx, base); g.scale(sc.bs, sc.bs); g.translate(-cx, -base);
+    drawBasketBack(g, sc.k); g.restore();
+  }
+  if (appear > 0) drawDumpling(g, o);
+  if (sc && sc.bs > 0.01) {
+    g.save(); g.globalAlpha = sc.ba;
+    g.translate(cx + sc.jig, base); g.scale(sc.bs, sc.bs); g.translate(-cx, -base);
+    drawBasketFront(g, sc.k); g.restore();
+    if (sc.lid) drawLid(g, sc.k, sc.lid.x, sc.lid.y, sc.lid.a);
+  }
+  drawParts(g);
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  idleT += dt;
+  if (appearing) {
+    appear = Math.min(1, appear + dt / 0.55);
+    if (appear >= 1) { appearing = false; }
+    if (appear > 0.25 && !steamPlop) { steamPlop = true; sfx('pomf'); }
+  }
+  if (!appearing) steamPlop = false;
+  if (steam) updateSteam(dt); else updateSoft(dt);
+  happyT = Math.max(0, happyT - dt);
+  blinkT -= dt;
+  if (blinkT <= 0) { blinking = 0.13; blinkT = rand(2, 5); }
+  blinking = Math.max(0, blinking - dt);
+  const mixed = allMixed();
+  if (mixed && !wasMixed && !steam) onMixed();
+  else if (!mixed && wasMixed) updateLabel();
+  wasMixed = mixed;
+  updateParts(dt);
+  if (flights.length || fxDirty) { updateFlights(dt); fxDirty = flights.length > 0; }
+  render();
+  const col = steam ? finalColor : displayColor();
+  if (!iconColor || (Math.abs(col[0] - iconColor[0]) + Math.abs(col[1] - iconColor[1]) + Math.abs(col[2] - iconColor[2]) > 6 && T - iconT > 0.2)) {
+    iconColor = col.slice(); iconT = T; drawIcons(col);
+  }
+  if (!dollops.length || ptrs.size) updateLabel();
+  showHint();
+  requestAnimationFrame(frame);
+}
+let steamPlop = false, fxDirty = false;
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
