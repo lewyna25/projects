@@ -184,8 +184,12 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outlin
 .card p { font-size: 30px; font-weight: 700; margin-bottom: 20px; }
 .card .row { display: flex; gap: 16px; justify-content: center; }
 .card button { border: 0; border-radius: 22px; padding: 12px 26px; font-size: 24px; font-weight: 700; }
-#stay { background: var(--accent); color: #fff; box-shadow: 0 5px 0 var(--accent-dark); }
-#go { background: #f1e4d6; box-shadow: 0 5px 0 rgba(74, 44, 29, 0.18); }
+/* yes and no as a tick and a cross, for players who can't read yet */
+.card .yn { display: flex; align-items: center; gap: 8px; color: #fff; padding: 10px 24px 10px 16px; }
+.card .yn svg { width: 40px; height: 40px; }
+#stay { background: #e2605a; box-shadow: 0 5px 0 #a83a35; }
+#go { background: #4caf6a; box-shadow: 0 5px 0 #2f7d47; }
+.card .yn:active { transform: translateY(4px); box-shadow: none; }
 
 /* ---- tall screens: stack everything ---- */
 @media (orientation: portrait) {
@@ -279,8 +283,8 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outlin
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-q">
     <p id="leave-q">Leave your dumpling?</p>
     <div class="row">
-      <button id="stay">Stay</button>
-      <button id="go">Leave</button>
+      <button id="stay" class="yn" aria-label="No, keep my dumpling"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l14 14M23 9 9 23" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg><span>No</span></button>
+      <button id="go" class="yn" aria-label="Yes, leave"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></button>
     </div>
   </div>
 </div>
