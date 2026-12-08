@@ -401,6 +401,9 @@ const an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
    and a fizz as the dough rises back. Unmixed paint sounds sticky and gooey; once it's
    mixed, the squish turns smooth and silky, so the sound tracks the colour lesson.
    Sounds are panned left or right by where they happen, which is nice in headphones. */
+// sound volume: set so a typical sound effect peaks about 10 dB below full scale, with the limiter catching the loud ones
+// (measured with the game check's --loud option). The voice isn't affected: speech doesn't go through Web Audio.
+const VOLUME = 2.1;
 const AC = { ctx: null, master: null, muted: false, noise: null, longNoise: null, bed: null, last: {} };
 try { AC.muted = localStorage.getItem('ds-muted') === '1'; } catch (e) { /* storage unavailable */ }
 function noiseBuffer(c, secs) {
@@ -412,7 +415,10 @@ function ensureAudio() {
   if (!AC.ctx) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    AC.ctx = new A(); AC.master = AC.ctx.createGain(); AC.master.gain.value = AC.muted ? 0 : 0.55; AC.master.connect(AC.ctx.destination);
+    AC.ctx = new A(); AC.master = AC.ctx.createGain(); AC.master.gain.value = AC.muted ? 0 : VOLUME;
+    const lim = AC.ctx.createDynamicsCompressor();   // a limiter, so many sounds at once can't distort
+    lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    AC.master.connect(lim); lim.connect(AC.ctx.destination);
     AC.noise = noiseBuffer(AC.ctx, 0.5);
     AC.longNoise = noiseBuffer(AC.ctx, 2.3);   // longer, so the continuous layer doesn't audibly loop
   }
@@ -1342,7 +1348,7 @@ muteBtn.addEventListener('click', () => {
   AC.muted = !AC.muted;
   try { localStorage.setItem('ds-muted', AC.muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
   const c = ensureAudio();
-  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : 0.55, c.currentTime, 0.02);
+  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : VOLUME, c.currentTime, 0.02);
   if (AC.muted && 'speechSynthesis' in window) speechSynthesis.cancel();
   showMute();
   if (!AC.muted) sfx('boop');

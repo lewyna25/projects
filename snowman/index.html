@@ -413,17 +413,6 @@ ACC.bobble = s => {
   g.fillStyle = '#ffffff'; g.strokeStyle = '#8f1f2d'; g.lineWidth = s * 0.03;
   g.beginPath(); g.arc(0, -s * 0.36, s * 0.11, 0, TAU); g.fill(); g.stroke();
 };
-ACC.bucket = s => {
-  g.lineJoin = 'round'; g.lineWidth = s * 0.03; g.strokeStyle = '#3b5b8a';
-  const gr = g.createLinearGradient(-s * 0.3, 0, s * 0.3, 0); gr.addColorStop(0, '#d6e4f5'); gr.addColorStop(0.4, '#9fb8d9'); gr.addColorStop(1, '#7290bd');
-  g.fillStyle = gr;
-  g.beginPath(); g.moveTo(-s * 0.36, s * 0.14); g.lineTo(-s * 0.26, -s * 0.34); g.lineTo(s * 0.26, -s * 0.34); g.lineTo(s * 0.36, s * 0.14); g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(59,91,138,0.5)'; g.lineWidth = s * 0.02;
-  for (const k of [-0.18, 0]) { g.beginPath(); g.moveTo(-s * (0.3 + k * 0.2), s * k); g.lineTo(s * (0.3 + k * 0.2), s * k); g.stroke(); }
-  g.strokeStyle = '#3b5b8a'; g.lineWidth = s * 0.03;
-  g.beginPath(); g.arc(0, -s * 0.1, s * 0.34, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
-  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(0, -s * 0.34, s * 0.27, s * 0.05, 0, 0, TAU); g.fill();
-};
 ACC.earmuffs = s => {
   g.lineCap = 'round'; g.strokeStyle = '#b04f86'; g.lineWidth = s * 0.08;
   g.beginPath(); g.arc(0, s * 0.05, s * 0.36, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
@@ -501,6 +490,26 @@ ACC.rednose = s => {
   g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke();
   g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.ellipse(-r * 0.35, -r * 0.4, r * 0.28, r * 0.17, -0.6, 0, TAU); g.fill();
 };
+// a big toothy grin carved into the snow: a hollow, shaded like the trail's groove (dark at the top, lighter below),
+// with a row of square teeth along the top edge
+ACC.grin = s => {
+  const top = x => -s * 0.12 + s * 0.14 * (1 - (x / (s * 0.42)) ** 2);   // the top edge, curving up at the corners
+  const mouth = () => { g.beginPath(); g.moveTo(-s * 0.42, -s * 0.12); g.quadraticCurveTo(0, s * 0.16, s * 0.42, -s * 0.12);
+    g.bezierCurveTo(s * 0.36, s * 0.42, -s * 0.36, s * 0.42, -s * 0.42, -s * 0.12); g.closePath(); };
+  const gr = g.createLinearGradient(0, -s * 0.05, 0, s * 0.32); gr.addColorStop(0, '#3e4a6c'); gr.addColorStop(1, '#8b9cc6');
+  mouth(); g.fillStyle = gr; g.fill();
+  g.save(); mouth(); g.clip();
+  for (let i = 0; i < 5; i++) {
+    const x = -s * 0.28 + i * s * 0.14, w = s * 0.125, y = top(x) - s * 0.03;
+    g.fillStyle = '#fbfdff'; rr(x - w / 2, y, w, s * 0.17, s * 0.03); g.fill();
+    g.fillStyle = 'rgba(120,140,190,0.35)'; g.fillRect(x - w / 2, y + s * 0.13, w, s * 0.04);   // a shadow under each tooth
+  }
+  g.restore();
+  g.lineJoin = 'round'; g.lineWidth = s * 0.025; g.strokeStyle = '#6a7cab'; mouth(); g.stroke();
+  // the lit lower lip of the hollow
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = s * 0.03; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-s * 0.3, s * 0.27); g.quadraticCurveTo(0, s * 0.4, s * 0.3, s * 0.27); g.stroke();
+};
 ACC.oh = s => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; coal(Math.cos(a) * s * 0.16, Math.sin(a) * s * 0.19, s * 0.065, i + 13); } };
 ACC.crown = s => {
   g.lineJoin = 'round'; g.lineWidth = s * 0.03; g.strokeStyle = '#a86a12';
@@ -538,39 +547,42 @@ ACC.scarf2 = s => {
 const ACC_LIST = [
   ['eyes', 'Coal eyes'], ['googly', 'Googly eyes'], ['happy', 'Happy eyes'],
   ['carrot', 'Carrot nose'], ['rednose', 'Button nose'], ['smile', 'Coal smile'],
-  ['oh', 'Oh! mouth'], ['buttons', 'Coal buttons'], ['arm', 'Stick arm'],
-  ['scarf', 'Green scarf'], ['scarf2', 'Red scarf'], ['bow', 'Bow tie'],
-  ['tophat', 'Top hat'], ['bobble', 'Bobble hat'], ['bucket', 'Bucket hat'],
+  ['oh', 'Oh! mouth'], ['grin', 'Big grin'], ['buttons', 'Coal buttons'],
+  ['arm', 'Stick arm'], ['scarf', 'Green scarf'], ['scarf2', 'Red scarf'],
+  ['bow', 'Bow tie'], ['tophat', 'Top hat'], ['bobble', 'Bobble hat'],
   ['crown', 'Crown'], ['earmuffs', 'Earmuffs'], ['glasses', 'Heart glasses'],
 ];
 function acc(name, x, y, s, dir) { g.save(); g.translate(x, y); ACC[name](s, dir); g.restore(); }
 // how big each item is drawn on a tile, so small ones (eyes, a carrot) don't look lost
-const TILE = { carrot: [1.3, -0.2, 0], eyes: [1.6, 0, 0], smile: [1.25, 0, 0.12], buttons: [1.05, 0, 0], arm: [1.1, 0, 0], scarf: [0.95, 0, -0.08],
-  tophat: [1, 0, 0.1], bobble: [1, 0, 0.1], bucket: [1, 0, 0.1], earmuffs: [0.95, 0, 0.05], bow: [1.05, 0, 0], glasses: [1.15, 0, 0],
+const TILE = { grin: [1.3, 0, -0.02], carrot: [1.3, -0.2, 0], eyes: [1.6, 0, 0], smile: [1.25, 0, 0.12], buttons: [1.05, 0, 0], arm: [1.1, 0, 0], scarf: [0.95, 0, -0.08],
+  tophat: [1, 0, 0.1], bobble: [1, 0, 0.1], earmuffs: [0.95, 0, 0.05], bow: [1.05, 0, 0], glasses: [1.15, 0, 0],
   googly: [1.4, 0, 0], happy: [1.5, 0, 0.02], rednose: [2.1, 0, 0], oh: [1.6, 0, 0], crown: [1.05, 0, 0.06], scarf2: [0.95, 0, -0.1] };
 function tileAcc(name, cx, cy, size) { const [k, dx, dy] = TILE[name]; acc(name, cx + dx * size * 0.3, cy + dy * size, size * k); }
 
 // how big each thing is when it goes on a ball, as a share of that ball's radius
-const FIT = { eyes: 1.1, googly: 1.15, happy: 1.15, carrot: 1.15, rednose: 1.1, smile: 1.05, oh: 1.0, buttons: 0.9, arm: 1.1,
-  scarf: 1.75, scarf2: 1.75, bow: 0.7, tophat: 1.7, bobble: 1.7, bucket: 1.7, crown: 1.7, earmuffs: 2.3, glasses: 1.3 };
+const FIT = { grin: 1.2, eyes: 1.1, googly: 1.15, happy: 1.15, carrot: 1.15, rednose: 1.1, smile: 1.05, oh: 1.0, buttons: 0.9, arm: 1.1,
+  scarf: 1.75, scarf2: 1.75, bow: 0.7, tophat: 1.7, bobble: 1.7, crown: 1.7, earmuffs: 2.3, glasses: 1.3 };
 // what's drawn over what: arms first, hats last
-const LAYER = { arm: 0, buttons: 1, scarf: 2, scarf2: 2, bow: 2, smile: 3, oh: 3, eyes: 3, googly: 3, happy: 3, carrot: 4, rednose: 4,
-  glasses: 5, earmuffs: 6, tophat: 6, bobble: 6, bucket: 6, crown: 6 };
+const LAYER = { arm: 0, buttons: 1, scarf: 2, scarf2: 2, bow: 2, smile: 3, oh: 3, grin: 3, eyes: 3, googly: 3, happy: 3, carrot: 4, rednose: 4,
+  glasses: 5, earmuffs: 6, tophat: 6, bobble: 6, crown: 6 };
 const FLIP = new Set(['arm', 'carrot']);
 const EYES = new Set(['eyes', 'googly', 'happy']);   // point away from the middle of the ball they're on
 // the rough reach of each drawing as a share of its size: left, top, right, bottom
 const BOX = { arm: [-0.46, -0.34, 0.48, 0.22], scarf: [-0.45, -0.15, 0.45, 0.55], scarf2: [-0.46, -0.16, 0.46, 0.58],
-  tophat: [-0.46, -0.44, 0.46, 0.2], bobble: [-0.42, -0.48, 0.42, 0.22], bucket: [-0.38, -0.4, 0.38, 0.16], crown: [-0.4, -0.44, 0.4, 0.14],
+  tophat: [-0.46, -0.44, 0.46, 0.2], bobble: [-0.42, -0.48, 0.42, 0.22], crown: [-0.4, -0.44, 0.4, 0.14],
   earmuffs: [-0.52, -0.34, 0.52, 0.26], carrot: [-0.12, -0.15, 0.52, 0.15] };
 const box = (type, dir) => { const b = BOX[type] || [-0.4, -0.4, 0.4, 0.4]; return dir < 0 ? [-b[2], b[1], -b[0], b[3]] : b; };
 // how far from its middle a thing on the snowman can be picked up: big wraparound things only near their middle,
 // so the ball under them can still be lifted
-const HIT = { scarf: 0.22, scarf2: 0.22, tophat: 0.26, bobble: 0.26, bucket: 0.26, crown: 0.26, arm: 0.36 };
+const HIT = { scarf: 0.22, scarf2: 0.22, tophat: 0.26, bobble: 0.26, crown: 0.26, arm: 0.36 };
 // things picked up by their parts instead of their middle: [x, y, reach] as shares of their size
 const SPOTS = { earmuffs: [[-0.36, 0.08, 0.2], [0.36, 0.08, 0.2], [0, -0.31, 0.12]] };
 const byLayer = (a, b) => LAYER[a.type] - LAYER[b.type] || a.t - b.t;
 
 /* ================= sound ================= */
+// sound volume: set so a typical sound effect peaks about 10 dB below full scale, with the limiter catching the loud ones
+// (measured with the game check's --loud option). The voice isn't affected: speech doesn't go through Web Audio.
+const VOLUME = 2.0;
 const AC = { ctx: null, master: null, muted: false, noise: null, last: {} };
 try { AC.muted = localStorage.getItem('sn-muted') === '1'; } catch (e) { /* storage unavailable */ }
 function ensureAudio() {
@@ -578,7 +590,7 @@ function ensureAudio() {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
     const c = AC.ctx = new A();
-    AC.master = c.createGain(); AC.master.gain.value = AC.muted ? 0 : 0.7;
+    AC.master = c.createGain(); AC.master.gain.value = AC.muted ? 0 : VOLUME;
     const lim = c.createDynamicsCompressor();
     lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
     AC.master.connect(lim); lim.connect(c.destination);
@@ -700,6 +712,7 @@ const app = $('app'), stage = $('stage'), wrap = $('stage-wrap'), hint = $('hint
 let SW = 1, SH = 1, DPR = 1, UX = 1, SR = { left: 0, top: 0 };
 // Ball sizes are shares of the stage (UX); positions are shares of its width and height, so a turned tablet keeps the snowman.
 const RMIN = 0.055, RMAX = 0.2, MAX_LOOSE = 5;
+const SET_AFTER = 3;   // seconds a ball rests after growing before moving it no longer grows it
 const groundTop = () => SH * 0.5, gyMin = () => SH * 0.6, gyMax = () => SH - 6;
 let balls = [], accs = [], puddles = [], trails = [], nextId = 1;
 let finishing = null, idleT = 0, everRolled = false, everStacked = false, everDressed = false;
@@ -722,7 +735,7 @@ const loose = () => balls.filter(b => !b.below && !b.above && !b.free && !b.melt
 const snowmen = () => balls.filter(b => !b.below && !b.free && !b.melt);
 
 function newBall(x, gyPx) {
-  const b = { id: nextId++, r: RMIN, x: x / SW, gy: gyPx / SH, below: null, above: null, seed: 1 + Math.floor(Math.random() * 900), rot: 0, made: T, touched: T, pop: 0 };
+  const b = { id: nextId++, r: RMIN, x: x / SW, gy: gyPx / SH, below: null, above: null, seed: 1 + Math.floor(Math.random() * 900), rot: 0, made: T, touched: T, grown: T, pop: 0 };
   balls.push(b);
   // a sixth loose ball melts the smallest of the others (the older one if two are the same size)
   const others = loose().filter(o => o !== b);
@@ -1035,11 +1048,14 @@ stage.addEventListener('pointerdown', e => {
   const bp = pos(nb);
   drag = { kind: 'pending', id: e.pointerId, b: nb, sx: p.x, sy: p.y, ox: bp.x - p.x, oy: bp.cy - p.y, last: p, lt: e.timeStamp, moved: 0, fresh: true };
 });
+// a ball that has rested SET_AFTER seconds since it last grew is pushed, not rolled: it keeps its size and leaves no groove,
+// so a ball rolled to just the right size can be moved into place
 function startRoll(d) {
   d.kind = 'roll'; const b = d.b;
   d.gx = b.x * SW - d.sx; d.gg = b.gy * SH - d.sy;   // finger to the ball's contact with the snow
+  d.set = T - (b.grown || 0) >= SET_AFTER;
   trail = null; rollStart(); everRolled = true;
-  trailAdd(b.x * SW, b.gy * SH, rpx(b) * 0.75);
+  if (!d.set) trailAdd(b.x * SW, b.gy * SH, rpx(b) * 0.75);
 }
 function startLift(d) { d.kind = 'lift'; lift(d.b); sfx('boop'); }
 addEventListener('pointermove', e => {
@@ -1057,14 +1073,14 @@ addEventListener('pointermove', e => {
     if (dist < 0.5) return;
     // the ball grows with the distance rolled; bigger balls grow more slowly, like real snow
     const C = (RMAX * RMAX - RMIN * RMIN) * UX * UX / (2.4 * SW);
-    const nr = Math.min(RMAX * UX, Math.sqrt(r * r + C * dist));
+    const nr = drag.set ? r : Math.min(RMAX * UX, Math.sqrt(r * r + C * dist));
     b.r = nr / UX; b.x = x / SW; b.gy = gy / SH;
     b.rot += (x - ox >= 0 ? 1 : -1) * dist / nr;
-    trailAdd(x, gy, nr * 0.75);
+    if (!drag.set) { trailAdd(x, gy, nr * 0.75); b.grown = T; }
     const dt = Math.max(1, e.timeStamp - drag.lt) / 1000; drag.lt = e.timeStamp;
-    rollSpeed(dist / dt);
+    rollSpeed(dist / dt * (drag.set ? 0.4 : 1));   // a pushed ball only whispers
     drag.crunch = (drag.crunch || 0) + dist;
-    if (drag.crunch > 16) { drag.crunch = 0; sfx('crunch'); }
+    if (drag.crunch > 16 && !drag.set) { drag.crunch = 0; sfx('crunch'); }
     drag.moved += dist;
   } else if (drag.kind === 'lift') {
     b.free.x = clamp(p.x + drag.ox, r * 0.5, SW - r * 0.5);
@@ -1379,7 +1395,7 @@ muteBtn.addEventListener('click', () => {
   AC.muted = !AC.muted;
   try { localStorage.setItem('sn-muted', AC.muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
   const c = ensureAudio();
-  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : 0.7, c.currentTime, 0.02);
+  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : VOLUME, c.currentTime, 0.02);
   if (AC.muted) { rollStop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   showMute();
   if (!AC.muted) sfx('boop');
@@ -1400,7 +1416,7 @@ addEventListener('pagehide', saveScene);
 addEventListener('resize', resize);
 
 /* ================= hints: a word for grown-ups, a picture for children ================= */
-const HINTS = { roll: 'Slide your finger on the snow!', stack: 'Lift a small ball onto a big one!', drag: 'Drag things onto your snowman!', done: 'Finished? Press Done!' };
+const HINTS = { roll: 'Slide your finger on the snow!', stack: 'Lift a small ball onto a big one!', drag: 'Drag things onto your snowman!', done: '' };   // Done only pulses: no words
 let hintNow = '', hintForced = null, hintUntil = 0;
 function hintFor(kind, secs) { hintForced = kind; hintUntil = T + secs; }
 function stackPair() {
@@ -1424,7 +1440,7 @@ function chooseHint() {
 let nudgeAt = 0;
 function showHint() {
   const want = chooseHint();
-  if (want !== hintNow) { hintNow = want; if (want) hint.textContent = HINTS[want]; hint.classList.toggle('show', !!want); }
+  if (want !== hintNow) { hintNow = want; if (HINTS[want]) hint.textContent = HINTS[want]; hint.classList.toggle('show', !!HINTS[want]); }
   $('done').classList.toggle('pulse', want === 'done');
   if (want === 'drag' && T - nudgeAt > 4) { nudgeAt = T; const tb = tileOf('carrot').b; tb.classList.remove('nudge'); void tb.offsetWidth; tb.classList.add('nudge'); }
 }

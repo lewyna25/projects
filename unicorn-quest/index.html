@@ -934,13 +934,19 @@ function getTile(tx, ty) {
 }
 
 /* ---------- sound ---------- */
+// sound volume: set so a typical sound effect peaks about 10 dB below full scale, with the limiter catching the loud ones
+// (measured with the game check's --loud option). The voice isn't affected: speech doesn't go through Web Audio.
+const VOLUME = 2.2;
 const AC = { ctx: null, master: null, muted: false, noise: null, last: {} };
 try { AC.muted = localStorage.getItem('uq-muted') === '1'; } catch (e) { /* storage unavailable */ }
 function ensureAudio() {
   if (!AC.ctx) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    AC.ctx = new A(); AC.master = AC.ctx.createGain(); AC.master.gain.value = 0.55; AC.master.connect(AC.ctx.destination);
+    AC.ctx = new A(); AC.master = AC.ctx.createGain(); AC.master.gain.value = VOLUME;
+    const lim = AC.ctx.createDynamicsCompressor();   // a limiter, so many sounds at once can't distort
+    lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    AC.master.connect(lim); lim.connect(AC.ctx.destination);
     AC.noise = AC.ctx.createBuffer(1, AC.ctx.sampleRate * 0.5, AC.ctx.sampleRate);
     const nd = AC.noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
