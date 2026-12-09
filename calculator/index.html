@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<!--
+  Calculator, part of Play Corner. © 2026 LeWyna, https://github.com/lewyna25/projects
+  Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+  share and adapt with credit, never for money (no ads, no selling). See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="LeWyna">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Calculator</title>
+<meta name="theme-color" content="#f3eefe">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* A chunky toy calculator: a purple body with big keys, and a cream screen. */
+  --wall: #f3eefe;
+  --wall-dot: #e6dcfb;
+  --ink: #33294d;
+  --body: #9a72e6;
+  --body-dark: #7650c9;
+  --answer: #7650c9;
+  --key-shadow: #d9cbf6;
+  --shelf: rgba(118, 80, 201, 0.08);
+  --screen: #fffdf5;
+  --plus: #2fae6e;
+  --plus-dark: #1f8752;
+  --minus: #ef5d5d;
+  --minus-dark: #c64040;
+  --equals: #f39b1c;
+  --equals-dark: #c97909;
+  --font: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+  --r: 26px;
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: radial-gradient(circle at 22px 22px, var(--wall-dot) 6px, transparent 6.5px) 0 0 / 44px 44px, var(--wall);
+  font-family: var(--font); color: var(--ink);
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 4px solid var(--equals); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+#app {
+  position: fixed; inset: 0; touch-action: none;
+  display: grid; gap: 12px;
+  grid-template-columns: clamp(230px, 26vw, 300px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top" "keys screen";
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+
+/* ---- header ---- */
+#top { grid-area: top; display: flex; align-items: center; gap: 10px; }
+#top h1 { flex: 1; text-align: center; font-size: clamp(24px, 4vw, 36px); font-weight: 700; color: var(--body-dark); letter-spacing: 0.5px; text-shadow: 0 3px 0 #fff; }
+.round {
+  flex: none; height: 54px; min-width: 54px; border-radius: 27px; border: 0;
+  background: #fff; display: grid; place-items: center; text-decoration: none; color: var(--ink);
+  box-shadow: 0 4px 0 rgba(51, 41, 77, 0.18);
+}
+.round:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(51, 41, 77, 0.18); }
+.round svg { width: 30px; height: 30px; }
+#mute .off { display: none; }
+#mute.muted .on { display: none; }
+#mute.muted .off { display: block; }
+
+/* ---- the keypad ---- */
+#keys {
+  grid-area: keys; min-height: 0; border-radius: var(--r); padding: 14px;
+  background: var(--body); box-shadow: 0 6px 0 var(--body-dark), 0 12px 26px rgba(51, 41, 77, 0.18);
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  grid-template-areas: "k1 k2 k3" "k4 k5 k6" "k7 k8 k9" ". k10 ." "plus minus equals" "clear clear clear";
+}
+.key {
+  border: 0; border-radius: 20px; min-height: 0; min-width: 0;
+  background: #fff; color: var(--ink); font-size: clamp(28px, 4.2vh, 44px); font-weight: 700;
+  box-shadow: 0 5px 0 var(--key-shadow); display: grid; place-items: center; line-height: 1;
+}
+.key:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--key-shadow); }
+.key.op { color: #fff; font-size: clamp(34px, 5vh, 52px); }
+/* plus and minus are drawn, not typed: the font's own signs are small */
+.key.op svg { height: 62%; max-width: 80%; aspect-ratio: 1; }
+#k-plus { grid-area: plus; background: var(--plus); box-shadow: 0 5px 0 var(--plus-dark); }
+#k-minus { grid-area: minus; background: var(--minus); box-shadow: 0 5px 0 var(--minus-dark); }
+#k-equals { grid-area: equals; background: var(--equals); box-shadow: 0 5px 0 var(--equals-dark); }
+#k-plus:active { box-shadow: 0 1px 0 var(--plus-dark); }
+#k-minus:active { box-shadow: 0 1px 0 var(--minus-dark); }
+#k-equals:active { box-shadow: 0 1px 0 var(--equals-dark); }
+#k-clear {
+  grid-area: clear; background: #ffe9a8; box-shadow: 0 5px 0 #d9b75a; font-size: clamp(18px, 2.6vh, 24px);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+#k-clear svg { width: 34px; height: 34px; flex: none; }
+#k-clear:active { box-shadow: 0 1px 0 #d9b75a; }
+#k-clear.invite { animation: invite 1.6s ease-in-out infinite; }
+@keyframes invite { 0%, 100% { transform: none; } 15% { transform: translateY(-6px) scale(1.04); } 30% { transform: none; } }
+.key.nope { animation: nope 0.4s; }
+@keyframes nope { 20% { transform: translateX(-6px) rotate(-4deg); } 40% { transform: translateX(6px) rotate(4deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.key.lit { animation: lit 0.3s; }
+@keyframes lit { 40% { transform: scale(0.92); } }
+
+/* ---- the screen ---- */
+#screen-wrap {
+  grid-area: screen; position: relative; min-height: 0; overflow: hidden; border-radius: var(--r);
+  background: var(--screen);
+  box-shadow: inset 0 0 0 6px #fff, inset 0 4px 14px rgba(51, 41, 77, 0.12), 0 5px 0 rgba(51, 41, 77, 0.1);
+}
+#screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hint {
+  position: absolute; top: 16px; left: 50%; z-index: 2; pointer-events: none;
+  background: #fff; border-radius: 999px; padding: 8px 20px; font-size: 22px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(51, 41, 77, 0.14);
+  opacity: 0; transform: translate(-50%, -10px) scale(0.9); transition: opacity 0.3s, transform 0.3s;
+}
+#hint.show { opacity: 1; transform: translate(-50%, 0); animation: nudge 2.4s ease-in-out 0.3s infinite; }
+@keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+/* ---- tall screens: the keypad goes underneath ---- */
+@media (orientation: portrait) {
+  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "screen" "keys"; }
+  #keys {
+    height: clamp(220px, 34vh, 330px); padding: 12px; gap: 8px;
+    grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "k1 k2 k3 k4 k5" "k6 k7 k8 k9 k10" "plus minus equals clear clear";
+  }
+  .key { font-size: clamp(26px, 3.4vh, 40px); }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #top h1 { font-size: 22px; }
+  #k-clear span { font-size: 16px; }
+  #k-clear svg { width: 26px; height: 26px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #app { gap: 8px; }
+  .round { height: 46px; min-width: 46px; }
+  #keys { padding: 10px; gap: 7px; }
+  .key { border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hint.show, #k-clear.invite { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <a id="home" class="round" href="../" aria-label="Back to the games">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h1>Calculator</h1>
+    <button id="mute" class="round" aria-label="Sound on or off">
+      <svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 11q3 5 0 10M24.5 8q5.5 8 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="m21 12 7 8m0-8-7 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div id="keys" role="group" aria-label="Keys">
+    <button class="key op" id="k-plus" aria-label="plus"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M5 16h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
+    <button class="key op" id="k-minus" aria-label="minus"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
+    <button class="key op" id="k-equals" aria-label="equals"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h22M5 21h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
+    <button class="key" id="k-clear" aria-label="New sum">
+      <svg viewBox="0 0 40 40"><path d="M26 5 17 21" stroke="#8a5a2b" stroke-width="3.6" stroke-linecap="round"/><path d="M12 19l12 6.5-3 10.5c-5-1-10-4-13-9z" fill="#f3b23c" stroke="#33294d" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 27.5l4.5-5M16.5 30.5l4-4.5" stroke="#33294d" stroke-width="2" stroke-linecap="round"/><path d="M30 26l2.5-1M31 31.5l3 .5M28.5 35l2 2" stroke="#33294d" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>New sum</span>
+    </button>
+  </div>
+
+  <div id="screen-wrap">
+    <canvas id="screen" aria-hidden="true"></canvas>
+    <div id="hint" aria-hidden="true"></div>
+    <div id="said" class="sr" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= helpers ================= */
+const TAU = Math.PI * 2, INK = '#33294d';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const easeOut = t => 1 - (1 - t) ** 3;
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const easeBack = t => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+const $ = id => document.getElementById(id);
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const cap = w => w[0].toUpperCase() + w.slice(1);
+let g = null, T = 0;
+
+/* ================= drawing the items =================
+   Each item is drawn in unit space, about 2 across, centred on 0. Taken-away items are drawn
+   as "ghosts": a white body with a dashed outline and no details. */
+let GHOST = false;
+const LW = 0.085;
+function shape(fill, path, lw = LW) {
+  g.beginPath(); path(); g.fillStyle = GHOST ? '#fff' : fill; g.fill();
+  g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round';
+  if (GHOST) g.setLineDash([0.16, 0.13]);
+  g.stroke(); g.setLineDash([]);
+}
+function union(fill, paths, lw = LW) {
+  g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = lw * 2;
+  if (GHOST) g.setLineDash([0.16, 0.13]);
+  for (const p of paths) { g.beginPath(); p(); g.stroke(); }
+  g.setLineDash([]);
+  g.fillStyle = GHOST ? '#fff' : fill;
+  for (const p of paths) { g.beginPath(); p(); g.fill(); }
+}
+function detail(col, w, path) { if (GHOST) return; g.beginPath(); path(); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+function blob(col, path) { if (GHOST) return; g.beginPath(); path(); g.fillStyle = col; g.fill(); }
+function shine(x, y, rx, ry, rot = -0.6, a = 0.5) { blob(`rgba(255,255,255,${a})`, () => g.ellipse(x, y, rx, ry, rot, 0, TAU)); }
+function starPath(x, y, ro, ri, n = 5, rot = -Math.PI / 2) {
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? ri : ro; i ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  g.closePath();
+}
+const KINDS = {
+  apple: { one: 'apple', many: 'apples', draw() {
+    detail(INK, 0.1, () => { g.moveTo(0, -0.5); g.quadraticCurveTo(0.02, -0.78, 0.14, -0.98); });
+    shape('#e8423f', () => { g.moveTo(0, -0.52); g.bezierCurveTo(0.5, -0.92, 1.08, -0.5, 0.92, 0.2); g.bezierCurveTo(0.8, 0.75, 0.36, 0.95, 0, 0.8);
+      g.bezierCurveTo(-0.36, 0.95, -0.8, 0.75, -0.92, 0.2); g.bezierCurveTo(-1.08, -0.5, -0.5, -0.92, 0, -0.52); g.closePath(); });
+    shape('#5cbf4a', () => { g.moveTo(0.1, -0.72); g.quadraticCurveTo(0.36, -1.04, 0.66, -0.86); g.quadraticCurveTo(0.4, -0.58, 0.1, -0.72); g.closePath(); }, 0.06);
+    shine(-0.46, -0.22, 0.14, 0.26, 0.4, 0.5);
+  } },
+  strawberry: { one: 'strawberry', many: 'strawberries', draw() {
+    shape('#f0414f', () => { g.moveTo(0, 0.95); g.bezierCurveTo(-0.6, 0.62, -0.98, 0.02, -0.84, -0.36); g.quadraticCurveTo(-0.62, -0.7, 0, -0.6);
+      g.quadraticCurveTo(0.62, -0.7, 0.84, -0.36); g.bezierCurveTo(0.98, 0.02, 0.6, 0.62, 0, 0.95); g.closePath(); });
+    for (const [x, y] of [[-0.45, -0.25], [0, -0.3], [0.45, -0.25], [-0.25, 0.05], [0.25, 0.05], [-0.5, 0.15], [0.5, 0.15], [0, 0.35], [-0.2, 0.55], [0.2, 0.55]])
+      blob('#ffe27a', () => g.ellipse(x, y, 0.05, 0.08, 0, 0, TAU));
+    shape('#4cb648', () => { const n = 5; for (let i = 0; i <= n * 2; i++) { const a = Math.PI + i * Math.PI / n, r = i % 2 ? 0.16 : 0.5;
+      const x = Math.cos(a) * r * 1.1, y = -0.62 + Math.sin(a) * r * 0.45 - (i % 2 ? 0 : 0.02); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); }, 0.06);
+    detail(INK, 0.08, () => { g.moveTo(0, -0.7); g.lineTo(0.04, -0.92); });
+    shine(-0.42, -0.05, 0.1, 0.2, 0.4, 0.45);
+  } },
+  duck: { one: 'duck', many: 'ducks', draw() {
+    union('#ffd23f', [() => { g.moveTo(-0.6, 0.3); g.bezierCurveTo(-0.7, 0.85, 0.5, 0.95, 0.85, 0.55); g.quadraticCurveTo(1.05, 0.2, 0.98, -0.12);
+      g.quadraticCurveTo(0.8, 0.12, 0.5, 0.05); g.quadraticCurveTo(-0.1, -0.05, -0.6, 0.3); g.closePath(); }, () => g.arc(-0.3, -0.32, 0.46, 0, TAU)]);
+    shape('#ff8f2e', () => g.ellipse(-0.82, -0.22, 0.26, 0.13, 0.15, 0, TAU), 0.06);
+    blob(INK, () => g.arc(-0.38, -0.42, 0.075, 0, TAU));
+    blob('#fff', () => g.arc(-0.4, -0.45, 0.025, 0, TAU));
+    detail('rgba(51,41,77,0.55)', 0.07, () => { g.moveTo(0.05, 0.35); g.quadraticCurveTo(0.35, 0.55, 0.6, 0.32); });
+    shine(-0.45, -0.58, 0.12, 0.06, -0.5, 0.6);
+  } },
+  star: { one: 'star', many: 'stars', draw() {
+    shape('#ffcf2e', () => starPath(0, 0.08, 1.02, 0.5), 0.1);
+    shine(-0.28, -0.22, 0.1, 0.2, 0.5, 0.55);
+  } },
+  fish: { one: 'fish', many: 'fish', draw() {
+    union('#ff9b3d', [() => g.ellipse(-0.12, 0, 0.78, 0.55, 0, 0, TAU), () => { g.moveTo(0.5, 0); g.lineTo(1.0, -0.42); g.quadraticCurveTo(0.88, 0, 1.0, 0.42); g.closePath(); }]);
+    detail('rgba(51,41,77,0.5)', 0.07, () => { g.moveTo(0.12, -0.3); g.quadraticCurveTo(0.28, 0, 0.12, 0.3); });
+    blob(INK, () => g.arc(-0.48, -0.1, 0.09, 0, TAU));
+    blob('#fff', () => g.arc(-0.5, -0.13, 0.03, 0, TAU));
+    detail(INK, 0.06, () => { g.moveTo(-0.78, 0.12); g.quadraticCurveTo(-0.7, 0.2, -0.62, 0.14); });
+    shine(-0.2, -0.32, 0.22, 0.07, -0.1, 0.5);
+  } },
+  balloon: { one: 'balloon', many: 'balloons', draw() {
+    detail(INK, 0.05, () => { g.moveTo(0, 0.66); g.bezierCurveTo(-0.15, 0.8, 0.15, 0.9, 0, 1.05); });
+    shape('#ff6fa8', () => { g.moveTo(-0.1, 0.72); g.lineTo(0.1, 0.72); g.lineTo(0, 0.6); g.closePath(); }, 0.05);
+    shape('#ff6fa8', () => g.ellipse(0, -0.2, 0.66, 0.82, 0, 0, TAU));
+    shine(-0.3, -0.5, 0.12, 0.24, 0.5, 0.6);
+  } },
+  cupcake: { one: 'cupcake', many: 'cupcakes', draw() {
+    shape('#7fc8f8', () => { g.moveTo(-0.72, 0.12); g.lineTo(0.72, 0.12); g.lineTo(0.52, 0.92); g.lineTo(-0.52, 0.92); g.closePath(); });
+    detail('rgba(51,41,77,0.45)', 0.06, () => { for (const x of [-0.36, 0, 0.36]) { g.moveTo(x * 1.25, 0.16); g.lineTo(x, 0.88); } });
+    union('#ffb3d1', [() => g.ellipse(0, 0.06, 0.82, 0.24, 0, 0, TAU), () => g.ellipse(0, -0.2, 0.62, 0.26, 0, 0, TAU), () => g.ellipse(0, -0.44, 0.36, 0.22, 0, 0, TAU)]);
+    shape('#e8343f', () => g.arc(0.02, -0.72, 0.17, 0, TAU), 0.06);
+    detail(INK, 0.05, () => { g.moveTo(0.05, -0.86); g.quadraticCurveTo(0.12, -1.0, 0.24, -1.02); });
+    for (const [x, y, c] of [[-0.4, -0.05, '#ffe27a'], [0.3, -0.25, '#8fd6ff'], [0.45, 0.02, '#a6e26b'], [-0.15, -0.38, '#ffe27a']]) blob(c, () => g.ellipse(x, y, 0.07, 0.035, 0.6, 0, TAU));
+  } },
+  dumpling: { one: 'dumpling', many: 'dumplings', draw() {
+    g.save(); g.translate(0, -0.18);
+    shape('#f5e7d1', () => { g.moveTo(-1.02, 0.78); g.bezierCurveTo(-1.12, 0.02, -0.72, -0.5, 0, -0.52); g.bezierCurveTo(0.72, -0.5, 1.12, 0.02, 1.02, 0.78);
+      g.quadraticCurveTo(1.0, 0.98, 0.7, 0.98); g.lineTo(-0.7, 0.98); g.quadraticCurveTo(-1.0, 0.98, -1.02, 0.78); g.closePath(); });
+    detail('rgba(51,41,77,0.4)', 0.05, () => { for (const a of [-1, -0.55, -0.15, 0.25, 0.65]) { g.moveTo(a * 0.12, -0.5); g.quadraticCurveTo(a * 0.4 + 0.12, -0.42, a * 0.62 + 0.1, -0.16); } });
+    shape('#f5e7d1', () => { g.moveTo(-0.16, -0.48); g.quadraticCurveTo(-0.1, -0.68, 0.04, -0.7); g.quadraticCurveTo(0.18, -0.66, 0.16, -0.48); g.closePath(); }, 0.05);
+    shine(-0.55, -0.1, 0.22, 0.09, -0.8, 0.7);
+    g.restore();
+  } },
+  poop: { one: 'poop', many: 'poops', draw() {
+    union('#a0643a', [() => g.ellipse(0, 0.58, 1.0, 0.42, 0, 0, TAU), () => g.ellipse(0, 0.1, 0.8, 0.38, 0, 0, TAU), () => g.ellipse(0, -0.33, 0.56, 0.3, 0, 0, TAU),
+      () => { g.moveTo(-0.25, -0.5); g.quadraticCurveTo(0.05, -0.95, 0.3, -0.92); g.quadraticCurveTo(0.12, -0.75, 0.3, -0.5); g.closePath(); }]);
+    shine(-0.3, -0.42, 0.14, 0.06, -0.3, 0.45);
+    for (const s of [-1, 1]) blob(INK, () => g.ellipse(s * 0.24, 0.3, 0.075, 0.1, 0, 0, TAU));
+    detail(INK, 0.07, () => { g.moveTo(-0.18, 0.55); g.quadraticCurveTo(0, 0.72, 0.18, 0.55); });
+  } },
+};
+const KIND_LIST = Object.keys(KINDS);
+
+/* ================= sound ================= */
+// sound volume: set so a typical sound effect peaks about 10 dB below full scale, with the limiter catching the loud ones
+// (measured with the game check's --loud option). The voice isn't affected: speech doesn't go through Web Audio.
+const VOLUME = 2.4;
+const AC = { ctx: null, master: null, muted: false, noise: null, last: {} };
+try { AC.muted = localStorage.getItem('ca-muted') === '1'; } catch (e) { /* storage unavailable */ }
+function ensureAudio() {
+  if (!AC.ctx) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return null;
+    const c = AC.ctx = new A();
+    AC.master = c.createGain(); AC.master.gain.value = AC.muted ? 0 : VOLUME;
+    const lim = c.createDynamicsCompressor();   // a limiter, so many pops at once can't clip
+    lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    AC.master.connect(lim); lim.connect(c.destination);
+    const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    AC.noise = b;
+  }
+  if (AC.ctx.state === 'suspended') AC.ctx.resume().catch(() => {});
+  return AC.ctx;
+}
+const audioOK = () => AC.ctx && !AC.muted && AC.ctx.state !== 'closed';
+function env(param, t0, pts) { param.setValueAtTime(pts[0][1], t0 + pts[0][0]); for (let i = 1; i < pts.length; i++) param.linearRampToValueAtTime(pts[i][1], t0 + pts[i][0]); }
+function gainNode(out, t0, pts) { const n = AC.ctx.createGain(); n.gain.value = 0; env(n.gain, t0, pts); n.connect(out); return n; }
+function osc(out, t0, dur, type, f) {
+  const n = AC.ctx.createOscillator(); n.type = type;
+  if (Array.isArray(f)) env(n.frequency, t0, f); else n.frequency.value = f;
+  n.connect(out); n.start(t0); n.stop(t0 + dur + 0.05); return n;
+}
+function noise(out, t0, dur) { const s = AC.ctx.createBufferSource(); s.buffer = AC.noise; s.loop = true; s.connect(out); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.05); }
+const blip = (f0, f1, at, dur, vol, type = 'sine') => osc(gainNode(AC.master, at, [[0, 0], [0.008, vol], [dur, 0]]), at, dur, type, [[0, f0], [dur, f1]]);
+// at: seconds from now; n: which item (pops climb a little in pitch)
+function sfx(name, at = 0, n = 0) {
+  if (!audioOK()) return;
+  const c = AC.ctx, t = c.currentTime + 0.01 + at;
+  switch (name) {
+    case 'key':   blip(440, 520, t, 0.06, 0.12, 'triangle'); break;
+    case 'pop':   blip(520 + n * 28, 760 + n * 28, t, 0.07, 0.13); break;
+    case 'land':  blip(660 + n * 30, 640 + n * 30, t, 0.05, 0.1, 'triangle'); break;
+    case 'hop':   blip(300, 900, t, 0.18, 0.13); break;
+    case 'fade':  { const gn = gainNode(AC.master, t, [[0, 0], [0.02, 0.08], [0.25, 0]]); const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; f.connect(gn); noise(f, t, 0.25); break; }
+    case 'nope':  blip(260, 230, t, 0.08, 0.14); blip(230, 200, t + 0.11, 0.09, 0.12); break;
+    case 'chime': [784, 988, 1319].forEach((f, i) => blip(f, f, t + i * 0.08, 0.5, 0.11, 'triangle')); break;
+    case 'whoosh': { const gn = gainNode(AC.master, t, [[0, 0], [0.12, 0.14], [0.35, 0]]); const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+      env(f.frequency, t, [[0, 400], [0.35, 1600]]); f.connect(gn); noise(f, t, 0.35); break; }
+  }
+}
+
+/* ================= voice ================= */
+const VOICE_LANG = 'en-US';
+let voice = null;
+// Browsers don't report a voice's gender, so known voice names decide.
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|natasha|google us english|-x-(sfg|iob|iog|tpc|tpf)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|mark|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|-x-(iol|iom|tpd)/i;
+function pickVoice() {
+  const lang = v => (v.lang || '').replace('_', '-');
+  const pre = VOICE_LANG.slice(0, 2);
+  let best = null, bestScore = -1e9;
+  for (const v of speechSynthesis.getVoices()) {
+    if (!lang(v).startsWith(pre)) continue;
+    const id = v.name + ' ' + v.voiceURI;
+    const score = (lang(v) === VOICE_LANG ? 2 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  voice = best;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let sayTimer = 0, lastUtterance = null;
+function say(text) {
+  $('said').textContent = text;
+  if (AC.muted || !('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = VOICE_LANG; if (voice) u.voice = voice;
+    u.rate = 0.9; u.pitch = 1.15;
+    lastUtterance = u;   // keep a reference: Chrome can drop an utterance that gets garbage-collected mid-speech
+    const speak = () => { try { speechSynthesis.speak(u); } catch (e) { /* speech unavailable */ } };
+    clearTimeout(sayTimer);
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      // Android Chrome swallows an utterance spoken straight after cancel(), so let the cancel settle first.
+      speechSynthesis.cancel();
+      sayTimer = setTimeout(speak, 120);
+    } else speak();
+  } catch (e) { /* speech unavailable */ }
+}
+
+/* ================= the sum ================= */
+// a: first number, op: '+' or '-', b: second number, done: "=" was tapped, r: the answer (null = nothing left)
+const S = { a: null, op: null, b: null, done: false, r: undefined, kind: null };
+let lastKind = null;
+function newKind() { let k; do { k = KIND_LIST[Math.floor(Math.random() * KIND_LIST.length)]; } while (k === lastKind); lastKind = k; return k; }
+S.kind = newKind();
+// what shows on the screen: each slot's text and when it appeared (for a pop)
+const shown = { a: null, op: null, b: null, eq: null, r: null };
+const show = (slot, text) => { shown[slot] = text == null ? null : { text, t: T }; };
+
+/* ================= layout =================
+   Five columns: first number, sign, second number, "=", answer. Items stand above their number in towers of five. */
+let SW = 1, SH = 1, DPR = 1, L = null;
+const canvas = $('screen'), wrap = $('screen-wrap');
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  const r = wrap.getBoundingClientRect();
+  SW = Math.max(1, r.width); SH = Math.max(1, r.height);
+  canvas.width = Math.round(SW * DPR); canvas.height = Math.round(SH * DPR);
+  // sizes follow the item spacing (step): a number's column is 5.4 steps wide, a sign's 1.9,
+  // the numbers are 3.2 steps tall, and the answer can have four rows of items
+  const pad = Math.min(SW, SH) * 0.04;
+  // items stand in towers of five, which keeps the columns narrow so the items can be big.
+  // In steps: a number's column (ca), the answer's (cr, room for four towers), a sign's (sw),
+  // the numbers' height (num) and the towers' height (h)
+  const K = { ca: 3.0, cr: 4.6, sw: 1.6, num: 2.5, h: 5.3 };
+  const step = Math.min((SW - pad * 2) / (2 * K.ca + K.cr + 2 * K.sw), (SH - pad * 2 - 40) / (K.h + K.num * 1.15));
+  const ca = step * K.ca, cr = step * K.cr, sw = step * K.sw, num = step * K.num;
+  const top = Math.max(pad + 40, (SH - (K.h * step + num * 1.15)) / 2 + 20);   // room for the hint at the top
+  const base = top + K.h * step;                      // the items' bottom edge
+  const numY = base + num * 1.08;                     // baseline of the numbers
+  const x0 = (SW - (2 * ca + cr + 2 * sw)) / 2;
+  L = { pad, num, numY, base, step, size: step * 0.92,
+        col: { a: x0 + ca / 2, op: x0 + ca + sw / 2, b: x0 + ca + sw + ca / 2, eq: x0 + 2 * ca + sw * 1.5, r: x0 + 2 * ca + 2 * sw + cr / 2 } };
+  sprites.clear();
+  for (const it of items) { const p = slot(it.home, it.i, it.n); if (!it.mv) { it.x = p.x; it.y = p.y; } }
+}
+// where item i of n sits in a slot: towers of five side by side, each built from the bottom up
+function slot(col, i, n) {
+  const towers = Math.ceil(n / 5), t = Math.floor(i / 5), h = i % 5;
+  return { x: L.col[col] + (t - (towers - 1) / 2) * L.step * 1.05, y: L.base - (h + 0.5) * L.step };
+}
+// items are drawn once per kind into a small picture, then copied: cheap enough for a slow tablet
+const sprites = new Map();
+function sprite(kind, ghost) {
+  const key = kind + (ghost ? '-g' : ''), px = Math.max(8, Math.ceil(L.size * DPR * 1.3));
+  let s = sprites.get(key);
+  if (s && s.width === px) return s;
+  s = document.createElement('canvas'); s.width = s.height = px;
+  const prev = g;
+  g = s.getContext('2d'); g.translate(px / 2, px / 2); g.scale(px / 2.6, px / 2.6);
+  GHOST = ghost; KINDS[kind].draw(); GHOST = false;
+  g = prev;
+  sprites.set(key, s);
+  return s;
+}
+
+/* ================= the items ================= */
+// { home: 'a'|'b'|'r', i, n, x, y, ghost, born, mv: a move in progress, gone: leaving }
+let items = [];
+function fillSlot(col, n, ghost) {
+  for (const it of items) if (it.home === col && !it.gone) leave(it, 'shrink');
+  for (let i = 0; i < n; i++) {
+    const p = slot(col, i, n);
+    items.push({ home: col, i, n, x: p.x, y: p.y, ghost, born: T + i * 0.06, rot: 0, k: 1, a: 1 });
+    sfx('pop', i * 0.06, i);
+  }
+}
+function leave(it, how, delay = 0) {
+  it.gone = { how, t0: T + delay, vx: (Math.random() - 0.5) * 2, spin: (Math.random() - 0.5) * 6 };
+}
+// move an item to (x, y), hopping in an arc; then call done
+function moveTo(it, x, y, delay, dur, arc, done) {
+  it.mv = { x0: it.x, y0: it.y, x1: x, y1: y, t0: T + delay, dur, arc, done };
+}
+function updateItems() {
+  for (const it of items) {
+    if (it.mv && T >= it.mv.t0) {
+      const m = it.mv, p = clamp((T - m.t0) / m.dur, 0, 1), e = easeInOut(p);
+      it.x = m.x0 + (m.x1 - m.x0) * e; it.y = m.y0 + (m.y1 - m.y0) * e - Math.sin(p * Math.PI) * m.arc;
+      if (p >= 1) { it.mv = null; if (m.done) m.done(it); }
+    }
+  }
+  items = items.filter(it => !(it.gone && T - it.gone.t0 > 0.9));
+}
+function drawItems() {
+  const reduce = reduceMotion.matches;
+  for (const it of items) {
+    const age = T - it.born;
+    if (age < 0) continue;
+    let k = age < 0.3 ? easeBack(age / 0.3) : 1, a = 1, x = it.x, y = it.y, rot = 0;
+    if (!reduce && !it.mv && !it.gone) y += Math.sin(T * 2.2 + it.i * 0.9 + (it.home === 'b' ? 2 : 0)) * L.step * 0.025;
+    if (it.gone && T >= it.gone.t0) {
+      const p = clamp((T - it.gone.t0) / (it.gone.how === 'hop' ? 0.8 : 0.3), 0, 1);
+      if (it.gone.how === 'hop') { y -= (Math.sin(p * Math.PI * 0.5) * 2.2 + p * p * 2) * L.step * 1.6; x += it.gone.vx * p * L.step * 1.2; rot = it.gone.spin * p; a = 1 - p * p; }
+      else if (it.gone.how === 'fade') { a = 1 - p; k *= 1 + 0.3 * p; }
+      else { k *= 1 - easeOut(p); }
+      if (a <= 0.01 || k <= 0.01) continue;
+    }
+    const s = sprite(S.kind, it.ghost), w = L.size * 1.3 * k;
+    g.save(); g.globalAlpha = a * (it.ghost ? 0.8 : 1); g.translate(x, y); if (rot) g.rotate(rot);
+    g.drawImage(s, -w / 2, -w / 2, w, w); g.restore();
+  }
+}
+
+/* ================= the keys ================= */
+const keysEl = $('keys');
+const clearKey = $('k-clear');
+for (let n = 1; n <= 10; n++) {
+  const b = document.createElement('button');
+  b.className = 'key'; b.id = 'k' + n; b.textContent = n; b.style.gridArea = 'k' + n; b.setAttribute('aria-label', String(n));
+  b.addEventListener('click', () => tapNumber(n, b));
+  keysEl.insertBefore(b, $('k-plus'));
+}
+function nope(b) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); sfx('nope'); }
+function lit(b) { b.classList.remove('lit'); void b.offsetWidth; b.classList.add('lit'); }
+keysEl.addEventListener('animationend', e => e.target.classList.remove('nope', 'lit'));
+let idleT = 0, everTapped = false;
+function tapNumber(n, b) {
+  unlock(); idleT = 0; everTapped = true;
+  if (S.done) { nope(b); return; }
+  lit(b); sfx('key');
+  if (!S.op) { S.a = n; show('a', String(n)); fillSlot('a', n, false); }
+  else { S.b = n; show('b', String(n)); fillSlot('b', n, S.op === '-'); }
+  say(cap(WORDS[n]) + '!');
+}
+function tapOp(op, b) {
+  unlock(); idleT = 0;
+  if (S.done || S.a == null) { nope(b); return; }
+  lit(b); sfx('key');
+  if (S.op !== op) {
+    S.op = op; show('op', op === '+' ? '+' : '−');
+    // the second number's items switch between solid (plus) and dashed (minus)
+    for (const it of items) if (it.home === 'b' && !it.gone) { it.ghost = op === '-'; it.born = T; }
+  }
+  say(op === '+' ? 'plus' : 'minus');
+}
+$('k-plus').addEventListener('click', e => tapOp('+', e.currentTarget));
+$('k-minus').addEventListener('click', e => tapOp('-', e.currentTarget));
+$('k-equals').addEventListener('click', e => {
+  unlock(); idleT = 0;
+  const b = e.currentTarget;
+  if (S.done || S.a == null || !S.op || S.b == null) { nope(b); return; }
+  lit(b); sfx('key');
+  S.done = true; show('eq', '=');
+  if (S.op === '+') plus(); else minus();
+});
+clearKey.addEventListener('click', () => {
+  unlock(); idleT = 0;
+  lit(clearKey);
+  const had = items.length || S.a != null;
+  for (const it of items) if (!it.gone) { it.mv = null; leave(it, 'shrink', Math.random() * 0.12); }
+  Object.assign(S, { a: null, op: null, b: null, done: false, r: undefined, kind: newKind() });
+  for (const k in shown) shown[k] = null;
+  timers.length = 0; clearKey.classList.remove('invite');
+  if (had) sfx('whoosh'); else sfx('key');
+  if ('speechSynthesis' in window && !AC.muted) speechSynthesis.cancel();
+});
+
+/* ================= "=" ================= */
+const timers = [];   // [time, fn], run by the main loop, cleared by "New sum"
+const later = (secs, fn) => timers.push([T + secs, fn]);
+function answer() {
+  const { a, b, op } = S, r = op === '+' ? a + b : a - b;
+  S.r = r < 0 ? null : r;
+  if (S.r != null) show('r', String(S.r));
+  const words = `${cap(WORDS[a])} ${op === '+' ? 'plus' : 'minus'} ${WORDS[b]}`;
+  say(S.r == null ? `${words}… nothing left!` : `${words} equals ${WORDS[S.r]}.`);
+  sfx('chime');
+  later(1.2, () => clearKey.classList.add('invite'));
+}
+// plus: every item hops over to the answer, the first number's first
+function plus() {
+  const n = S.a + S.b, list = items.filter(it => !it.gone && (it.home === 'a' || it.home === 'b')).sort((p, q) => (p.home === q.home ? p.i - q.i : p.home === 'a' ? -1 : 1));
+  const gap = Math.min(0.09, 1.1 / n), dur = 0.5;
+  list.forEach((it, j) => {
+    const p = slot('r', j, n);
+    moveTo(it, p.x, p.y, 0.15 + j * gap, dur, L.step * 1.4, () => { it.home = 'r'; it.i = j; it.n = n; sfx('land', 0, j); });
+  });
+  later(0.15 + (list.length - 1) * gap + dur + 0.15, answer);
+}
+// minus: each dashed item floats to one of the first number's items (from the end), and the pair hop away;
+// what's left slides over to the answer
+function minus() {
+  const A = items.filter(it => !it.gone && it.home === 'a').sort((p, q) => p.i - q.i);
+  const B = items.filter(it => !it.gone && it.home === 'b').sort((p, q) => p.i - q.i);
+  const pairs = Math.min(A.length, B.length), gap = Math.min(0.22, 1.4 / Math.max(1, pairs)), fly = 0.5;
+  for (let j = 0; j < pairs; j++) {
+    const target = A[A.length - 1 - j], it = B[j];
+    moveTo(it, target.x, target.y - L.step * 0.08, 0.15 + j * gap, fly, L.step * 0.9, () => {
+      leave(it, 'hop'); leave(target, 'hop'); sfx('hop');
+    });
+  }
+  let t = 0.15 + (pairs ? (pairs - 1) * gap + fly + 0.55 : 0);
+  // more to take away than there is: the spare dashed items fade
+  if (B.length > pairs) { for (let j = pairs; j < B.length; j++) leave(B[j], 'fade', t + (j - pairs) * 0.05); later(t, () => sfx('fade')); t += 0.45; }
+  const rest = A.slice(0, A.length - pairs), n = rest.length;
+  if (n) {
+    const g2 = Math.min(0.09, 1 / n), dur = 0.5;
+    rest.forEach((it, j) => { const p = slot('r', j, n); moveTo(it, p.x, p.y, t + j * g2, dur, L.step * 1.2, () => { it.home = 'r'; it.i = j; it.n = n; sfx('land', 0, j); }); });
+    t += (n - 1) * g2 + dur + 0.1;
+  }
+  later(t + 0.05, answer);
+}
+
+/* ================= the screen ================= */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SLOT_COL = { a: INK, op: null, b: INK, eq: css('--equals'), r: css('--answer') }, SHELF = css('--shelf');
+function drawText(slotName, x) {
+  const s = shown[slotName];
+  if (!s) return;
+  const age = T - s.t, k = age < 0.35 ? easeBack(age / 0.35) : 1;
+  let col = SLOT_COL[slotName];
+  if (slotName === 'op') col = s.text === '+' ? '#2fae6e' : '#ef5d5d';
+  const size = slotName === 'op' || slotName === 'eq' ? L.num * 0.9 : L.num;
+  g.save(); g.translate(x, L.numY - size * 0.36); g.scale(k, k);
+  g.font = `700 ${size}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = size * 0.1; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.strokeText(s.text, 0, 0);
+  g.fillStyle = col; g.fillText(s.text, 0, 0);
+  g.restore();
+}
+function render() {
+  g = canvas.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, SW, SH);
+  // a soft shelf under each number's items
+  g.fillStyle = SHELF;
+  for (const c of ['a', 'b', 'r']) { const hw = c === 'r' ? 2.3 : 1.25; g.beginPath(); g.roundRect(L.col[c] - L.step * hw, L.base + L.step * 0.02, L.step * hw * 2, L.step * 0.16, L.step * 0.08); g.fill(); }
+  drawItems();
+  for (const c of ['a', 'op', 'b', 'eq', 'r']) drawText(c, L.col[c]);
+}
+function showHint() {
+  let want = '';
+  if (!everTapped && T > 1.5) want = 'Tap a number!';
+  else if (S.a != null && !S.op && idleT > 4) want = 'Tap + or −';
+  else if (S.op && S.b == null && idleT > 4) want = 'Tap another number!';
+  else if (S.b != null && !S.done && idleT > 3) want = 'Tap =';
+  const h = $('hint');
+  if (want) h.textContent = want;
+  h.classList.toggle('show', !!want);
+}
+
+/* ================= other buttons ================= */
+const muteBtn = $('mute');
+function showMute() { muteBtn.classList.toggle('muted', AC.muted); muteBtn.setAttribute('aria-pressed', AC.muted); }
+showMute();
+muteBtn.addEventListener('click', () => {
+  AC.muted = !AC.muted;
+  try { localStorage.setItem('ca-muted', AC.muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+  const c = ensureAudio();
+  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : VOLUME, c.currentTime, 0.02);
+  if (AC.muted && 'speechSynthesis' in window) speechSynthesis.cancel();
+  showMute();
+  if (!AC.muted) sfx('key');
+});
+function unlock() { ensureAudio(); }
+document.addEventListener('visibilitychange', () => {
+  if (!AC.ctx) return;
+  if (document.hidden) { AC.ctx.suspend().catch(() => {}); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  else AC.ctx.resume().catch(() => {});
+});
+addEventListener('resize', resize);
+
+/* ================= main loop ================= */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt; idleT += dt;
+  for (let i = 0; i < timers.length; i++) if (T >= timers[i][0]) { const fn = timers[i][1]; timers.splice(i--, 1); fn(); }
+  updateItems();
+  render();
+  showHint();
+  requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
