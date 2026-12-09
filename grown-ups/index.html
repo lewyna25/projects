@@ -15,9 +15,8 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" type="image/png" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Fredoka'; font-weight: 300 700; font-display: swap; src: url(../fonts/fredoka.woff2) format('woff2'); }</style>
 <style>
 :root {
   /* The menu's sky and hill, with the reading done on white cards. */
@@ -326,7 +325,7 @@ footer a { color: #fff; }
     <ul>
       <li>No accounts, no tracking and no analytics.</li>
       <li>Anything a game saves, like a finished picture or a game in progress, stays in the browser on this device. Nothing is uploaded. Clearing the browser's data for this site deletes it.</li>
-      <li>The pages load one font from Google Fonts. Nothing else is fetched from anywhere else.</li>
+      <li>Nothing is fetched from anywhere else: even the font is part of the site.</li>
     </ul>
 
     <h3>Sound and voice</h3>
