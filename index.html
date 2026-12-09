@@ -66,9 +66,13 @@ h1 {
 }
 .games {
   width: 100%; max-width: 1100px;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 330px));
-  justify-content: center; gap: 28px;
+  display: grid; justify-content: center; gap: 28px;
+  /* four cards in a row where there's room, two by two below that, one column on narrow phones:
+     never a single card left alone on a row */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+@media (max-width: 899px) { .games { grid-template-columns: repeat(2, minmax(0, 300px)); gap: 24px; } .games .game span { font-size: 26px; } }
+@media (max-width: 539px) { .games { grid-template-columns: minmax(0, 330px); } }
 .game {
   display: flex; flex-direction: column; gap: 12px;
   padding: 12px 12px 16px; border-radius: 30px;
@@ -82,7 +86,7 @@ h1 {
   display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover;
   border-radius: 20px; pointer-events: none; -webkit-user-drag: none;
 }
-.game span { font-size: 28px; font-weight: 700; text-align: center; line-height: 1.1; }
+.game span { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; text-align: center; line-height: 1.1; text-wrap: balance; }
 .game:active { transform: translateY(6px) scale(0.97); box-shadow: 0 2px 0 rgba(43, 26, 74, 0.18), 0 8px 16px rgba(43, 26, 74, 0.2); animation: none; }
 .game:focus-visible { outline: 5px solid var(--gold); outline-offset: 5px; }
 footer {
