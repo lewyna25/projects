@@ -992,6 +992,10 @@ function sfx(name, a, b) {
     for (let i = 0; i < 8; i++) note(1568 + Math.random() * 1600, t + 0.7 + i * 0.12, 0.25, 'sine', 0.05);
   } else if (name === 'grab') {
     tone(420, 720, t, 0.15, 'sine', 0.12);
+  } else if (name === 'spark') {
+    sparkSwell(t, SPARK_CHARGE);
+  } else if (name === 'twinkle') {
+    note(2349.32, t, 0.3, 'sine', 0.07); note(3135.96, t + 0.08, 0.4, 'sine', 0.05);
   } else if (name === 'extra') {
     note(2093, t, 0.15, 'sine', 0.06);
   }
@@ -1030,6 +1034,24 @@ function ribbit(t, vol) {
     g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.22 * vol, s + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.1);
     o.connect(f); f.connect(g); g.connect(AC.master); o.start(s); o.stop(s + 0.12);
   }
+}
+// The spark's sound: a breathy swell that rises while the spark gathers at the
+// horn, then lets go with a soft whoosh as it shoots off.
+function sparkSwell(t, T) {
+  const c = AC.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = AC.noise; src.loop = true;
+  f.type = 'bandpass'; f.Q.value = 2.5;
+  f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1800, t + T);
+  f.frequency.exponentialRampToValueAtTime(4500, t + T + 0.4);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + T);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + T + 0.45);
+  src.connect(f); f.connect(g); g.connect(AC.master); src.start(t); src.stop(t + T + 0.5);
+  const o = c.createOscillator(), og = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(440, t + T);
+  o.frequency.exponentialRampToValueAtTime(880, t + T + 0.25);
+  og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.1, t + T);
+  og.gain.exponentialRampToValueAtTime(0.0001, t + T + 0.35);
+  o.connect(og); og.connect(AC.master); o.start(t); o.stop(t + T + 0.4);
 }
 function splash(t, vol) {
   const c = AC.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -1329,6 +1351,11 @@ const keys = new Set();
 let goal = [], got = [], shown = [], mtypes = [], missionNum = 0, missionDone = false;
 let userActivated = false, introPending = false;
 let particles = [], flyers = [], confetti = [], slots = [];
+// Hint: after HINT_FIRST seconds without a find that counts, then every HINT_EVERY
+// seconds, a spark flies from the horn towards the nearest treasure still needed.
+// The spark gathers at the horn for SPARK_CHARGE seconds, then shoots off.
+const HINT_FIRST = 20, HINT_EVERY = 10, SPARK_SPD = 600, SPARK_CHARGE = 0.7;
+let hintT = 0, spark = null;
 let flock = null, birdTimer = 5, trailT = 0, wadeT = 0;
 
 function newMission() {
@@ -1341,7 +1368,7 @@ function newMission() {
   missionDone = false;
   buildWorld();
   Object.assign(unicorn, { x: W / 2, y: H / 2, tx: W / 2, ty: H / 2, vx: 0, vy: 0 });
-  particles = []; flyers = []; flock = null;
+  particles = []; flyers = []; flock = null; spark = null; hintT = 0;
   buildHud();
   missionEl.textContent = 'Mission ' + missionNum;
   snapCamera();
@@ -1508,6 +1535,51 @@ function updateItems(dt) {
   u.horn += ((nearest < HORN_R ? 1 - nearest / HORN_R : 0) - u.horn) * damp(5, dt);
 }
 
+function updateHint(dt) {
+  const u = unicorn;
+  if (userActivated && !missionDone && !leave.classList.contains('show')) hintT += dt;
+  if (hintT >= HINT_FIRST && !spark) {
+    hintT = HINT_FIRST - HINT_EVERY;
+    let best = null, bd = 1e9;
+    for (const it of world.items) {
+      if (it.found || got[it.type] >= goal[it.type]) continue;
+      const d = Math.hypot(it.x - u.x, it.y - u.y);
+      if (d < bd) { bd = d; best = it; }
+    }
+    if (best) { spark = { it: best, charge: 0, x: 0, y: 0, d: 0, emit: 0 }; sfx('spark'); }
+  }
+  const s = spark; if (!s) return;
+  if (s.it.found || missionDone) { spark = null; return; }
+  if (s.charge < SPARK_CHARGE) {
+    // gathering at the horn tip, which follows the unicorn
+    s.charge += dt;
+    s.x = s.x0 = u.x + 54 * u.face; s.y = s.y0 = u.y - 129 - u.lift * 10;
+    u.horn = Math.max(u.horn, s.charge / SPARK_CHARGE);
+    if (s.charge >= SPARK_CHARGE) { s.x1 = s.it.x; s.y1 = s.it.y - 30; s.len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0) || 1; }
+    return;
+  }
+  s.d = Math.min(s.len, s.d + SPARK_SPD * dt);
+  const k = s.d / s.len, nx = -(s.y1 - s.y0) / s.len, ny = (s.x1 - s.x0) / s.len;
+  const wob = Math.sin(k * Math.PI * 3) * 22 * Math.min(1, s.d / 150) * (1 - k);
+  s.x = s.x0 + (s.x1 - s.x0) * k + nx * wob; s.y = s.y0 + (s.y1 - s.y0) * k + ny * wob;
+  const T = TYPES[s.it.type];
+  for (s.emit += dt * 60; s.emit >= 1; s.emit--) {
+    const r = Math.random();
+    particles.push({ k: r < 0.65 ? 'star' : 'dot', x: s.x + (Math.random() - 0.5) * 14, y: s.y + (Math.random() - 0.5) * 14, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40 + 20, life: 1, decay: 1.3, s: 3 + Math.random() * 4, c: r < 0.35 ? '#ffd84a' : r < 0.7 ? '#ffffff' : T.color });
+  }
+  if (s.d >= s.len) {
+    // landed on the hiding place: it twinkles
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU, v = 70 + Math.random() * 70;
+      particles.push({ k: 'star', x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 1, decay: 0.9, s: 4 + Math.random() * 4, c: i % 3 === 0 ? T.color : i % 3 === 1 ? '#ffd84a' : '#ffffff', g: 40 });
+    }
+    particles.push({ k: 'ring', x: s.it.x, y: s.it.y - 14, r: 14, vx: 0, vy: 0, life: 1, decay: 0.9, c: '#ffd84a' });
+    s.it.hintEnd = performance.now() / 1000 + 3;
+    sfx('twinkle');
+    spark = null;
+  } else if (!onScreen(s.x, s.y)) spark = null;   // flown off the edge, towards it
+}
+
 function collect(it) {
   it.found = true;
   const T = TYPES[it.type];
@@ -1517,7 +1589,7 @@ function collect(it) {
   }
   particles.push({ k: 'ring', x: it.x, y: it.y - 10, r: 10, vx: 0, vy: 0, life: 1, decay: 2.2, c: T.color });
   if (got[it.type] < goal[it.type]) {
-    got[it.type]++;
+    got[it.type]++; hintT = 0;
     sfx('collect', { type: it.type, n: got[it.type], goal: goal[it.type] });
     const sl = slots[it.type], rect = (sl.dots[got[it.type] - 1] || sl.img).getBoundingClientRect();
     flyers.push({ type: it.type, x0: it.x - camX, y0: it.y - 24 - camY, x1: rect.left + rect.width / 2, y1: rect.top + rect.height / 2, t: 0, dur: 0.8 });
@@ -1851,6 +1923,20 @@ function drawAir(g, t, cx, cy) {
   for (const it of world.items) {
     if (it.found || got[it.type] >= goal[it.type]) continue;
     if (it.x < cx - 30 || it.x > cx + cw + 30 || it.y < cy - 30 || it.y > cy + ch + 60) continue;
+    const left = (it.hintEnd || 0) - t;
+    if (left > 0) {
+      const f = Math.min(1, left), p = (Math.sin(t * 8) + 1) / 2, q = (Math.sin(t * 8 + 2.1) + 1) / 2, w = (Math.sin(t * 8 + 4.2) + 1) / 2;
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = f * (0.5 + 0.3 * p);
+      g.drawImage(glowSpr.c, it.x - 45, it.y - 75, 90, 90);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = f; g.fillStyle = '#ffffff';
+      sparkle(g, it.x + it.tw, it.y - 40, 5 + 9 * p);
+      sparkle(g, it.x - it.tw * 0.6 - 18, it.y - 22, 3 + 7 * q);
+      sparkle(g, it.x + 20, it.y - 62, 3 + 6 * w);
+      g.fillStyle = '#ffd84a';
+      sparkle(g, it.x - 8, it.y - 52, 2 + 5 * q);
+      g.globalAlpha = 1;
+      continue;
+    }
     const cyc = (t + it.ph * 3) % it.period;
     if (cyc < 0.6) {
       const a = Math.sin(cyc / 0.6 * Math.PI);
@@ -1867,6 +1953,14 @@ function drawAir(g, t, cx, cy) {
     else { g.fillStyle = p.c; circ(g, p.x, p.y, p.s * 0.6 * p.life); }
   }
   g.globalAlpha = 1;
+  if (spark) {
+    const s = spark, k = Math.min(1, s.charge / SPARK_CHARGE), z = k * k, r = 40 * z;
+    g.globalCompositeOperation = 'lighter';
+    g.drawImage(glowSpr.c, s.x - r, s.y - r, r * 2, r * 2);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#ffd84a'; sparkle(g, s.x, s.y, z * (20 + 4 * Math.sin(t * 18)));
+    g.fillStyle = '#ffffff'; sparkle(g, s.x, s.y, z * (12 + 3 * Math.sin(t * 18))); circ(g, s.x, s.y, 5 * z);
+  }
   g.globalCompositeOperation = 'lighter';
   for (const m of world.motes) {
     const x = m.x + Math.sin(t * 0.5 * m.sp + m.ph) * 14 * motion, y = m.y + Math.cos(t * 0.4 * m.sp + m.ph) * 10 * motion - 30;
@@ -1953,6 +2047,7 @@ function frame(now) {
   updateUnicorn(dt);
   updateCamera(dt);
   updateItems(dt);
+  updateHint(dt);
   updateWorldLife(dt, t);
 
   const cx = Math.round(camX * dpr) / dpr, cy = Math.round(camY * dpr) / dpr;
