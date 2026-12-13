@@ -158,23 +158,23 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--equals); outlin
 <body>
 <div id="app">
   <header id="top">
-    <a id="home" class="round" href="../" aria-label="Back to the games">
+    <a id="home" class="round" href="../" aria-label="Back to the games" data-da-label="Tilbage til spillene">
       <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
     </a>
     <h1>Calculator</h1>
-    <button id="mute" class="round" aria-label="Sound on or off">
+    <button id="mute" class="round" aria-label="Sound on or off" data-da-label="Lyd til eller fra">
       <svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 11q3 5 0 10M24.5 8q5.5 8 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
       <svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="m21 12 7 8m0-8-7 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
     </button>
   </header>
 
-  <div id="keys" role="group" aria-label="Keys">
+  <div id="keys" role="group" aria-label="Keys" data-da-label="Taster">
     <button class="key op" id="k-plus" aria-label="plus"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5v22M5 16h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
     <button class="key op" id="k-minus" aria-label="minus"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
-    <button class="key op" id="k-equals" aria-label="equals"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h22M5 21h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
-    <button class="key" id="k-clear" aria-label="New sum">
+    <button class="key op" id="k-equals" aria-label="equals" data-da-label="er"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h22M5 21h22" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></button>
+    <button class="key" id="k-clear" aria-label="New sum" data-da-label="Nyt regnestykke">
       <svg viewBox="0 0 40 40"><path d="M26 5 17 21" stroke="#8a5a2b" stroke-width="3.6" stroke-linecap="round"/><path d="M12 19l12 6.5-3 10.5c-5-1-10-4-13-9z" fill="#f3b23c" stroke="#33294d" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 27.5l4.5-5M16.5 30.5l4-4.5" stroke="#33294d" stroke-width="2" stroke-linecap="round"/><path d="M30 26l2.5-1M31 31.5l3 .5M28.5 35l2 2" stroke="#33294d" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <span>New sum</span>
+      <span data-da="Nyt regnestykke">New sum</span>
     </button>
   </div>
 
@@ -187,6 +187,20 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--equals); outlin
 
 <script>
 'use strict';
+/* ================= language =================
+   One setting for the whole site, picked with the flags on the menu and saved on this device.
+   Without it, a device set to Danish starts in Danish. Words written in the page carry
+   their Danish in data-da (text) and data-da-label (aria-label). */
+const LANG = (() => {
+  try { const l = localStorage.getItem('pc-lang'); if (l === 'en' || l === 'da') return l; } catch (e) { /* storage unavailable */ }
+  return /^da\b/i.test(navigator.language || '') ? 'da' : 'en';
+})();
+const DA = LANG === 'da';
+document.documentElement.lang = LANG;
+if (DA) {
+  for (const el of document.querySelectorAll('[data-da]')) el.textContent = el.dataset.da;
+  for (const el of document.querySelectorAll('[data-da-label]')) el.setAttribute('aria-label', el.dataset.daLabel);
+}
 /* ================= helpers ================= */
 const TAU = Math.PI * 2, INK = '#33294d';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -194,8 +208,13 @@ const easeOut = t => 1 - (1 - t) ** 3;
 const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const easeBack = t => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
 const $ = id => document.getElementById(id);
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
-  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const WORDS = DA
+  ? ['nul', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti',
+     'elleve', 'tolv', 'tretten', 'fjorten', 'femten', 'seksten', 'sytten', 'atten', 'nitten', 'tyve']
+  : ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+     'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+// the spoken sum: "Three plus four equals seven." / "Tre plus fire er syv."
+const EQUALS = DA ? 'er' : 'equals', NOTHING_LEFT = DA ? 'ingenting tilbage!' : 'nothing left!';
 const cap = w => w[0].toUpperCase() + w.slice(1);
 let g = null, T = 0;
 
@@ -347,11 +366,12 @@ function sfx(name, at = 0, n = 0) {
 }
 
 /* ================= voice ================= */
-const VOICE_LANG = 'en-US';
+const VOICE_LANG = DA ? 'da-DK' : 'en-GB';
 let voice = null;
 // Browsers don't report a voice's gender, so known voice names decide.
-const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|natasha|google us english|-x-(sfg|iob|iog|tpc|tpf)/i;
-const MALE = /\bmale\b|daniel|alex|fred|david|mark|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|-x-(iol|iom|tpd)/i;
+// British and Danish names, and the codes of Android's voices ("en-gb-x-gba").
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|maisie|kate|serena|stephanie|martha|natasha|google us english|sara|helle|christel|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|kfm|sfp|vfb)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|\bmark\b|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|magnus|jeppe|-x-(iol|iom|tpd|gbb|gbd|rjs|nmm)/i;
 function pickVoice() {
   const lang = v => (v.lang || '').replace('_', '-');
   const pre = VOICE_LANG.slice(0, 2);
@@ -359,7 +379,7 @@ function pickVoice() {
   for (const v of speechSynthesis.getVoices()) {
     if (!lang(v).startsWith(pre)) continue;
     const id = v.name + ' ' + v.voiceURI;
-    const score = (lang(v) === VOICE_LANG ? 2 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    const score = (lang(v).toLowerCase() === VOICE_LANG.toLowerCase() ? 5 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
     if (score > bestScore) { best = v; bestScore = score; }
   }
   voice = best;
@@ -551,7 +571,7 @@ function answer() {
   S.r = r < 0 ? null : r;
   if (S.r != null) show('r', String(S.r));
   const words = `${cap(WORDS[a])} ${op === '+' ? 'plus' : 'minus'} ${WORDS[b]}`;
-  say(S.r == null ? `${words}… nothing left!` : `${words} equals ${WORDS[S.r]}.`);
+  say(S.r == null ? `${words}… ${NOTHING_LEFT}` : `${words} ${EQUALS} ${WORDS[S.r]}.`);
   sfx('chime');
   later(1.2, () => clearKey.classList.add('invite'));
 }
@@ -617,10 +637,10 @@ function render() {
 }
 function showHint() {
   let want = '';
-  if (!everTapped && T > 1.5) want = 'Tap a number!';
-  else if (S.a != null && !S.op && idleT > 4) want = 'Tap + or −';
-  else if (S.op && S.b == null && idleT > 4) want = 'Tap another number!';
-  else if (S.b != null && !S.done && idleT > 3) want = 'Tap =';
+  if (!everTapped && T > 1.5) want = DA ? 'Tryk på et tal!' : 'Tap a number!';
+  else if (S.a != null && !S.op && idleT > 4) want = DA ? 'Tryk på + eller −' : 'Tap + or −';
+  else if (S.op && S.b == null && idleT > 4) want = DA ? 'Tryk på et tal mere!' : 'Tap another number!';
+  else if (S.b != null && !S.done && idleT > 3) want = DA ? 'Tryk på =' : 'Tap =';
   const h = $('hint');
   if (want) h.textContent = want;
   h.classList.toggle('show', !!want);

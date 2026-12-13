@@ -61,6 +61,15 @@ main {
   font-size: 18px; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 .back:focus-visible, .play:focus-visible, .jump a:focus-visible, a:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+/* language flags: the language in use in colour, the other greyed out */
+.langs { display: inline-flex; gap: 10px; align-items: center; }
+.lang { display: block; border: 0; padding: 0; background: none; cursor: pointer; line-height: 0; border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(30, 60, 30, 0.3); transition: filter 0.2s, opacity 0.2s; }
+.lang svg { display: block; border-radius: 5px; }
+.lang:not(.on) { filter: grayscale(1); opacity: 0.5; }
+.lang:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.topbar .back { align-self: auto; }
 h1 {
   font-size: clamp(38px, 7vw, 56px); font-weight: 700; line-height: 1.05; text-align: center;
   color: #fff; text-shadow: 0 4px 0 var(--purple), 0 8px 18px rgba(43, 26, 74, 0.35);
@@ -120,7 +129,13 @@ footer a { color: #fff; }
 </head>
 <body>
 <main>
-  <a class="back" href="../"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Back to the games</a>
+  <div class="topbar">
+    <a class="back" href="../"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Back to the games</a>
+    <nav class="langs" aria-label="Language">
+      <a class="lang on" href="./" data-lang="en" lang="en" aria-label="English" aria-current="page"><svg viewBox="0 0 60 30" width="48" height="24" aria-hidden="true"><clipPath id="uk-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg></a>
+      <a class="lang" href="da.html" data-lang="da" lang="da" aria-label="Dansk"><svg viewBox="0 0 37 28" width="32" height="24" aria-hidden="true"><path d="M0 0h37v28H0z" fill="#c8102e"/><path d="M12 0h4v28h-4zM0 12h37v4H0z" fill="#fff"/></svg></a>
+    </nav>
+  </div>
   <h1>Info for grown-ups</h1>
 
   <section class="card lead">
@@ -214,7 +229,7 @@ footer a { color: #fff; }
     <h3>Good to know</h3>
     <ul>
       <li>Each tin holds up to six blobs, and a dumpling up to fifteen. A full tin wobbles instead of pouring.</li>
-      <li>The shelf of finished dumplings is saved on the device. Clearing the browser's data empties it.</li>
+      <li>The shelf keeps the newest 30 dumplings, saved on the device. When it's full, the oldest one makes room for the new one. Clearing the browser's data empties it.</li>
     </ul>
   </section>
 
@@ -330,6 +345,7 @@ footer a { color: #fff; }
 
     <h3>Sound and voice</h3>
     <p>The games speak using the device's built-in text-to-speech voice. If you hear sound effects but no voice, check that a text-to-speech voice is installed in the device's settings (on Android, search the settings for "text-to-speech"). Each game has a button to turn its sound off.</p>
+    <p>The games speak English or Danish. To choose, tap a flag at the bottom of the Play Corner page; the choice is saved on this device. Danish needs a Danish text-to-speech voice on the device.</p>
 
     <h3>On a tablet</h3>
     <p>The games are made for tablets, in landscape or portrait, and work on computers and phones too. To open them like an app, choose <b>Add to Home screen</b> (or <b>Install</b>) in your browser's menu while on the Play Corner page.</p>
@@ -340,5 +356,11 @@ footer a { color: #fff; }
 
   <footer>Play Corner · © 2026 LeWyna · Free to share and adapt, never for money (CC BY-NC-SA 4.0)</footer>
 </main>
+<script>
+// a flag saves the language for the whole site (the games read it too), then opens this page in that language
+for (const a of document.querySelectorAll('.lang')) a.addEventListener('click', () => {
+  try { localStorage.setItem('pc-lang', a.dataset.lang); } catch (e) { /* storage unavailable */ }
+});
+</script>
 </body>
 </html>

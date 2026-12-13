@@ -153,13 +153,13 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
 </style>
 </head>
 <body>
-<canvas id="view" aria-label="Meadow where the unicorn explores"></canvas>
+<canvas id="view" aria-label="Meadow where the unicorn explores" data-da-label="Engen, hvor enhjørningen går på opdagelse"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <div id="topbar">
   <div class="left">
-    <a id="home" href="../" aria-label="Back to all games"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg></a>
-    <div class="pill"><b id="mission">Mission 1</b><span>Find the hidden treasures</span></div>
+    <a id="home" href="../" aria-label="Back to all games" data-da-label="Tilbage til spillene"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg></a>
+    <div class="pill"><b id="mission">Mission 1</b><span data-da="Find de skjulte skatte">Find the hidden treasures</span></div>
   </div>
   <div class="right">
     <button id="music" type="button" aria-label="Turn music off"></button>
@@ -167,44 +167,60 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
   </div>
 </div>
 
-<div id="hud" aria-label="Treasures found"></div>
-<div id="hint">Drag the unicorn to explore!</div>
+<div id="hud" aria-label="Treasures found" data-da-label="Fundne skatte"></div>
+<div id="hint" data-da="Træk enhjørningen rundt på engen!">Drag the unicorn to explore!</div>
 
 <div id="win" role="dialog" aria-modal="true" aria-labelledby="win-title">
   <div class="card">
-    <h1 id="win-title">Mission complete!</h1>
+    <h1 id="win-title" data-da="Mission fuldført!">Mission complete!</h1>
     <p id="win-total"></p>
     <div class="tally" id="tally"></div>
-    <button id="next" type="button">Next mission</button>
+    <button id="next" type="button" data-da="Næste mission">Next mission</button>
   </div>
 </div>
 
 <div id="leave" role="dialog" aria-modal="true" aria-labelledby="leave-title">
   <div class="card">
-    <h1 id="leave-title">Leave this mission?</h1>
-    <p>The treasures you found will be lost.</p>
+    <h1 id="leave-title" data-da="Forlade denne mission?">Leave this mission?</h1>
+    <p data-da="De skatte, du har fundet, forsvinder.">The treasures you found will be lost.</p>
     <div class="choices">
-      <button id="stay" type="button">Keep playing</button>
-      <button id="go" type="button" class="quiet">Back to games</button>
+      <button id="stay" type="button" data-da="Leg videre">Keep playing</button>
+      <button id="go" type="button" class="quiet" data-da="Tilbage til spillene">Back to games</button>
     </div>
   </div>
 </div>
 
 <script>
 'use strict';
+/* ================= language =================
+   One setting for the whole site, picked with the flags on the menu and saved on this device.
+   Without it, a device set to Danish starts in Danish. Words written in the page carry
+   their Danish in data-da (text) and data-da-label (aria-label). */
+const LANG = (() => {
+  try { const l = localStorage.getItem('pc-lang'); if (l === 'en' || l === 'da') return l; } catch (e) { /* storage unavailable */ }
+  return /^da\b/i.test(navigator.language || '') ? 'da' : 'en';
+})();
+const DA = LANG === 'da';
+document.documentElement.lang = LANG;
+if (DA) {
+  for (const el of document.querySelectorAll('[data-da]')) el.textContent = el.dataset.da;
+  for (const el of document.querySelectorAll('[data-da-label]')) el.setAttribute('aria-label', el.dataset.daLabel);
+}
 const W = 4000, H = 4000, TILE = 256, GC = 40, GW = W / GC;
 const MAXSPD = 520, COLLECT_R = 60, GLOW_R = 170, HORN_R = 420, SPR = 2;
 const TAU = Math.PI * 2;
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const motion = calm ? 0.3 : 1;
 
+// In Danish, "one" agrees with the noun: "en stjerne" but "et hjerte" (oneDa holds that word).
 const TYPES = [
-  { id: 'star', one: 'star', name: 'stars', color: '#ffc81f' },
-  { id: 'gem', one: 'gem', name: 'gems', color: '#b06cff' },
-  { id: 'flower', one: 'flower', name: 'flowers', color: '#ff8fc4' },
-  { id: 'heart', one: 'heart', name: 'hearts', color: '#ff3b5c' },
-  { id: 'mushroom', one: 'mushroom', name: 'mushrooms', color: '#ff6b5e' },
+  { id: 'star', one: 'star', name: 'stars', oneDa: 'en stjerne', nameDa: 'stjerner', color: '#ffc81f' },
+  { id: 'gem', one: 'gem', name: 'gems', oneDa: 'en diamant', nameDa: 'diamanter', color: '#b06cff' },
+  { id: 'flower', one: 'flower', name: 'flowers', oneDa: 'en blomst', nameDa: 'blomster', color: '#ff8fc4' },
+  { id: 'heart', one: 'heart', name: 'hearts', oneDa: 'et hjerte', nameDa: 'hjerter', color: '#ff3b5c' },
+  { id: 'mushroom', one: 'mushroom', name: 'mushrooms', oneDa: 'en svamp', nameDa: 'svampe', color: '#ff6b5e' },
 ];
+if (DA) for (const T of TYPES) { T.one = T.oneDa; T.name = T.nameDa; }
 const MANE = ['#ff6b9d', '#ff9f43', '#feca57', '#48dbfb', '#7c83fd', '#c56cf0'];
 
 const view = document.getElementById('view'), ctx = view.getContext('2d');
@@ -1003,7 +1019,7 @@ const ICON_ON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="tr
 const ICON_OFF = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 function paintMute() {
   muteBtn.innerHTML = AC.muted ? ICON_OFF : ICON_ON;
-  muteBtn.setAttribute('aria-label', AC.muted ? 'Turn sound on' : 'Turn sound off');
+  muteBtn.setAttribute('aria-label', DA ? (AC.muted ? 'Slå lyden til' : 'Slå lyden fra') : (AC.muted ? 'Turn sound on' : 'Turn sound off'));
 }
 muteBtn.addEventListener('click', () => {
   AC.muted = !AC.muted;
@@ -1061,13 +1077,15 @@ function splash(t, vol) {
 }
 
 /* ---------- counting voice ---------- */
-const VOICE_LANG = 'en-US';
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const VOICE_LANG = DA ? 'da-DK' : 'en-GB';
+const WORDS = DA ? ['nul', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti']
+  : ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const cap = w => w[0].toUpperCase() + w.slice(1);
 let voice = null;
 // Browsers don't report a voice's gender, so known voice names decide.
-const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|natasha|google us english|-x-(sfg|iob|iog|tpc|tpf)/i;
-const MALE = /\bmale\b|daniel|alex|fred|david|mark|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|-x-(iol|iom|tpd)/i;
+// British and Danish names, and the codes of Android's voices ("en-gb-x-gba").
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|maisie|kate|serena|stephanie|martha|natasha|google us english|sara|helle|christel|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|kfm|sfp|vfb)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|\bmark\b|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|magnus|jeppe|-x-(iol|iom|tpd|gbb|gbd|rjs|nmm)/i;
 function pickVoice() {
   const lang = v => (v.lang || '').replace('_', '-');
   const pre = VOICE_LANG.slice(0, 2);
@@ -1075,7 +1093,7 @@ function pickVoice() {
   for (const v of speechSynthesis.getVoices()) {
     if (!lang(v).startsWith(pre)) continue;
     const id = v.name + ' ' + v.voiceURI;
-    const score = (lang(v) === VOICE_LANG ? 2 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    const score = (lang(v).toLowerCase() === VOICE_LANG.toLowerCase() ? 5 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
     if (score > bestScore) { best = v; bestScore = score; }
   }
   voice = best;
@@ -1100,8 +1118,10 @@ function say(text, interrupt = true) {
   } catch (e) { /* speech unavailable */ }
 }
 function introText() {
-  const parts = mtypes.map(i => `${WORDS[goal[i]]} ${goal[i] === 1 ? TYPES[i].one : TYPES[i].name}`);
-  return 'Find ' + parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + '!';
+  // Danish "one" is part of the noun ("et hjerte"), so it isn't put in front again
+  const parts = mtypes.map(i => goal[i] === 1 ? (DA ? TYPES[i].one : `one ${TYPES[i].one}`) : `${WORDS[goal[i]]} ${TYPES[i].name}`);
+  // "Find two gems, ten flowers and one heart!" / "Find to diamanter, ti blomster og et hjerte!"
+  return 'Find ' + parts.slice(0, -1).join(', ') + (DA ? ' og ' : ' and ') + parts[parts.length - 1] + '!';
 }
 
 /* ---------- music box ---------- */
@@ -1185,7 +1205,7 @@ const NOTE_ON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="tr
 const NOTE_OFF = NOTE_ON.replace('</svg>', '<path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>');
 function paintMusic() {
   musicBtn.innerHTML = MUSIC.off ? NOTE_OFF : NOTE_ON;
-  musicBtn.setAttribute('aria-label', MUSIC.off ? 'Turn music on' : 'Turn music off');
+  musicBtn.setAttribute('aria-label', DA ? (MUSIC.off ? 'Slå musikken til' : 'Slå musikken fra') : (MUSIC.off ? 'Turn music on' : 'Turn music off'));
 }
 musicBtn.addEventListener('click', () => {
   MUSIC.off = !MUSIC.off;
@@ -1388,7 +1408,7 @@ function buildHud() {
     const T = TYPES[i], d = document.createElement('div');
     d.className = 'slot'; d.style.setProperty('--c', T.color);
     d.innerHTML = `<span class="check" aria-hidden="true">✓</span><img alt="" src="${icons[i]}"><b class="num">0</b><div class="frame">${'<i class="dot"></i>'.repeat(goal[i])}</div>`;
-    d.setAttribute('aria-label', `${T.name}: 0 of ${goal[i]}`);
+    d.setAttribute('aria-label', `${T.name}: 0 ${DA ? 'af' : 'of'} ${goal[i]}`);
     hud.appendChild(d);
     slots[i] = { el: d, num: d.querySelector('.num'), img: d.querySelector('img'), dots: [...d.querySelectorAll('.dot')] };
   }
@@ -1398,7 +1418,7 @@ function updateSlot(i) {
   const s = slots[i];
   s.num.textContent = shown[i];
   if (s.dots[shown[i] - 1]) s.dots[shown[i] - 1].classList.add('on');
-  s.el.setAttribute('aria-label', `${TYPES[i].name}: ${shown[i]} of ${goal[i]}`);
+  s.el.setAttribute('aria-label', `${TYPES[i].name}: ${shown[i]} ${DA ? 'af' : 'of'} ${goal[i]}`);
   s.el.classList.toggle('done', shown[i] >= goal[i]);
   s.el.classList.remove('bump'); void s.el.offsetWidth; s.el.classList.add('bump');
   clearTimeout(s.timer); s.timer = setTimeout(() => s.el.classList.remove('bump'), 180);
@@ -1600,7 +1620,7 @@ function collect(it) {
 function landFlyer(f) {
   const n = ++shown[f.type], T = TYPES[f.type];
   updateSlot(f.type);
-  if (n === goal[f.type]) { sfx('goal'); say(`${cap(WORDS[n])} ${n === 1 ? T.one : T.name}!`); }
+  if (n === goal[f.type]) { sfx('goal'); say(n === 1 ? (DA ? cap(T.one) + '!' : `One ${T.one}!`) : `${cap(WORDS[n])} ${T.name}!`); }
   else say(cap(WORDS[n]) + '!');
   if (!missionDone && shown.every((n, i) => n >= goal[i])) {
     missionDone = true; endDrag();
@@ -1610,11 +1630,11 @@ function landFlyer(f) {
 
 function showWin() {
   const total = goal.reduce((a, b) => a + b, 0);
-  winTotal.textContent = `You found all ${total} treasures!`;
+  winTotal.textContent = DA ? `Du fandt alle ${total} skatte!` : `You found all ${total} treasures!`;
   tally.innerHTML = mtypes.map(i => `<div><img alt="${TYPES[i].name}" src="${icons[i]}">${goal[i]}</div>`).join('');
   win.classList.add('show');
   sfx('win');
-  setTimeout(() => say('You found them all!', false), 1500);
+  setTimeout(() => say(DA ? 'Du fandt dem alle sammen!' : 'You found them all!', false), 1500);
   const n = calm ? 40 : 160;
   for (let i = 0; i < n; i++) {
     confetti.push({ x: Math.random() * cw, y: -20 - Math.random() * ch * 0.5, vx: (Math.random() - 0.5) * 80, vy: 80 + Math.random() * 160, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 8, w: 6 + Math.random() * 6, h: 10 + Math.random() * 8, c: MANE[(Math.random() * 6) | 0], ph: Math.random() * TAU });

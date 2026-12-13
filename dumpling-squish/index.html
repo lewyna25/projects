@@ -240,56 +240,70 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outlin
     </button>
   </header>
 
-  <div id="pots" class="panel" role="group" aria-label="Paint"></div>
+  <div id="pots" class="panel" role="group" aria-label="Paint" data-da-label="Maling"></div>
 
   <div id="stage-wrap">
-    <canvas id="stage" aria-label="Your dumpling. Press it to squish."></canvas>
+    <canvas id="stage" aria-label="Your dumpling. Press it to squish." data-da-label="Din dumpling. Tryk på den for at mase den."></canvas>
     <div id="hint" aria-live="polite"></div>
   </div>
 
   <div id="tray" class="panel">
-    <button id="restart" aria-label="Start over">
+    <button id="restart" aria-label="Start over" data-da-label="Start forfra">
       <svg viewBox="0 0 32 32"><path d="M8 11a10 10 0 1 1-1.5 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 5v8h8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Start over</span>
+      <span data-da="Start forfra">Start over</span>
     </button>
     <div class="mixinfo">
-      <div id="cname" class="wait" aria-live="polite">Add some paint!</div>
+      <div id="cname" class="wait" aria-live="polite" data-da="Kom noget maling på!">Add some paint!</div>
       <div id="recipe" class="recipe"></div>
     </div>
     <button id="steam">
       <svg viewBox="0 0 40 40"><path d="M14 9q-2 -3 0 -6M20 9q-2 -3 0 -6M26 9q-2 -3 0 -6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M4 20c0-6 7-9 16-9s16 3 16 9z" fill="#ffe2b0" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 22h30v8c0 4-7 6-15 6S5 34 5 30z" fill="#f0c27a" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 27h30" stroke="#fff" stroke-width="2"/></svg>
-      <span>Steam it!</span>
+      <span data-da="Damp den!">Steam it!</span>
     </button>
   </div>
 
-  <div id="face" class="panel" role="group" aria-label="Face"></div>
+  <div id="face" class="panel" role="group" aria-label="Face" data-da-label="Ansigt"></div>
 </div>
 
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<section id="shelf" hidden aria-label="My dumplings">
+<section id="shelf" hidden aria-label="My dumplings" data-da-label="Mine dumplings">
   <div class="shelf-top">
     <a id="shelf-home" class="round" href="../" aria-label="Back to the games">
       <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
     </a>
-    <h2>My dumplings</h2>
-    <button id="new">Make a new one</button>
+    <h2 data-da="Mine dumplings">My dumplings</h2>
+    <button id="new" data-da="Lav en ny">Make a new one</button>
   </div>
   <div id="grid"></div>
 </section>
 
 <div id="leave" class="dialog" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-q">
-    <p id="leave-q">Leave your dumpling?</p>
+    <p id="leave-q" data-da="Forlade din dumpling?">Leave your dumpling?</p>
     <div class="row">
-      <button id="stay" class="yn" aria-label="No, keep my dumpling"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l14 14M23 9 9 23" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg><span>No</span></button>
-      <button id="go" class="yn" aria-label="Yes, leave"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Yes</span></button>
+      <button id="stay" class="yn" aria-label="No, keep my dumpling" data-da-label="Nej, behold min dumpling"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l14 14M23 9 9 23" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg><span data-da="Nej">No</span></button>
+      <button id="go" class="yn" aria-label="Yes, leave" data-da-label="Ja, gå"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-da="Ja">Yes</span></button>
     </div>
   </div>
 </div>
 
 <script>
 'use strict';
+/* ================= language =================
+   One setting for the whole site, picked with the flags on the menu and saved on this device.
+   Without it, a device set to Danish starts in Danish. Words written in the page carry
+   their Danish in data-da (text) and data-da-label (aria-label). */
+const LANG = (() => {
+  try { const l = localStorage.getItem('pc-lang'); if (l === 'en' || l === 'da') return l; } catch (e) { /* storage unavailable */ }
+  return /^da\b/i.test(navigator.language || '') ? 'da' : 'en';
+})();
+const DA = LANG === 'da';
+document.documentElement.lang = LANG;
+if (DA) {
+  for (const el of document.querySelectorAll('[data-da]')) el.textContent = el.dataset.da;
+  for (const el of document.querySelectorAll('[data-da-label]')) el.setAttribute('aria-label', el.dataset.daLabel);
+}
 /* ================= helpers ================= */
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -318,6 +332,7 @@ const PAINTS = {
   w: { name: 'white',  rgb: [252, 250, 246] },
   k: { name: 'black',  rgb: [30, 26, 28] },
 };
+const paintName = c => words(PAINTS[c].name);
 const ORDER = ['r', 'y', 'b', 'w', 'k'];
 const CORNER = {
   w: [255, 255, 255], r: [227, 38, 45], y: [255, 210, 31], b: [42, 99, 216],
@@ -389,10 +404,33 @@ function colorName(p) {
   if (ks >= 0.1) return 'greyish ' + hue;                                         // tone
   return hue;
 }
-const MYSTERY = 'Ooh, what colour is that?';
-const colorLabel = name => name === 'mystery' ? 'What colour is that?' : cap(name);
-const colorSay = name => name === 'mystery' ? MYSTERY : cap(name) + '!';
-const an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+/* Danish colour words. colorName gives the English name (the game's rules use it); this turns it into
+   Danish. Danish joins light and dark onto the colour ("lyseblå", "mørkegrøn"), but not onto a colour
+   that is already two joined ("lys blågrøn"). "Lyserød" is pink in Danish, so light red stays "lys rød".
+   A dumpling is "en dumpling", so the colour keeps its basic form: "en lilla dumpling". */
+const DA_HUE = { red: 'rød', 'red-orange': 'rødorange', orange: 'orange', 'yellow-orange': 'gulorange', yellow: 'gul',
+  'yellow-green': 'gulgrøn', green: 'grøn', 'blue-green': 'blågrøn', blue: 'blå', 'blue-purple': 'blålilla', purple: 'lilla',
+  'red-purple': 'rødlilla', brown: 'brun', white: 'hvid', black: 'sort', grey: 'grå', plain: 'almindelig' };
+function daColor(name) {
+  if (name === 'light red') return 'lys rød';
+  if (name === 'pink') return 'lyserød';
+  if (name === 'light pink') return 'lys lyserød';
+  let m = name.match(/^(very )?(light|dark) (.+)$/);
+  if (m) {
+    const hue = DA_HUE[m[3]], joined = !m[3].includes('-');
+    const word = m[2] === 'light' ? (joined ? 'lyse' + hue : 'lys ' + hue) : (joined ? 'mørke' + hue : 'mørk ' + hue);
+    return (m[1] ? 'meget ' : '') + word;
+  }
+  m = name.match(/^greyish (.+)$/);
+  if (m) return 'grålig ' + DA_HUE[m[1]];
+  return DA_HUE[name] || name;
+}
+const words = name => DA ? daColor(name) : name;
+const MYSTERY = DA ? 'Åh, hvilken farve er det?' : 'Ooh, what colour is that?';
+const colorLabel = name => name === 'mystery' ? (DA ? 'Hvilken farve er det?' : 'What colour is that?') : cap(words(name));
+const colorSay = name => name === 'mystery' ? MYSTERY : cap(words(name)) + '!';
+// "A purple dumpling!" / "En lilla dumpling!"
+const aDumpling = name => DA ? `En ${daColor(name)} dumpling` : cap((/^[aeiou]/.test(name) ? 'an ' : 'a ') + name) + ' dumpling';
 
 /* ================= sound =================
    Everything is synthesised with the Web Audio API: no sound files. The squishing is
@@ -600,11 +638,12 @@ function squishSound(dt, n, speed, dS, stick, pan) {
 }
 
 /* ================= voice ================= */
-const VOICE_LANG = 'en-US';
+const VOICE_LANG = DA ? 'da-DK' : 'en-GB';
 let voice = null;
 // Browsers don't report a voice's gender, so known voice names decide.
-const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|natasha|google us english|-x-(sfg|iob|iog|tpc|tpf)/i;
-const MALE = /\bmale\b|daniel|alex|fred|david|mark|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|-x-(iol|iom|tpd)/i;
+// British and Danish names, and the codes of Android's voices ("en-gb-x-gba").
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|maisie|kate|serena|stephanie|martha|natasha|google us english|sara|helle|christel|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|kfm|sfp|vfb)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|\bmark\b|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|magnus|jeppe|-x-(iol|iom|tpd|gbb|gbd|rjs|nmm)/i;
 function pickVoice() {
   const lang = v => (v.lang || '').replace('_', '-');
   const pre = VOICE_LANG.slice(0, 2);
@@ -612,7 +651,7 @@ function pickVoice() {
   for (const v of speechSynthesis.getVoices()) {
     if (!lang(v).startsWith(pre)) continue;
     const id = v.name + ' ' + v.voiceURI;
-    const score = (lang(v) === VOICE_LANG ? 2 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    const score = (lang(v).toLowerCase() === VOICE_LANG.toLowerCase() ? 5 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
     if (score > bestScore) { best = v; bestScore = score; }
   }
   voice = best;
@@ -707,7 +746,7 @@ const FACE = {
   mouth:  ['smile', 'open', 'cat', 'tongue', 'grin', 'ooh'],
   cheeks: ['blush', 'hearts', 'freckles', 'none'],
 };
-const FACE_TITLE = { eyes: 'Eyes', mouth: 'Mouth', cheeks: 'Cheeks' };
+const FACE_TITLE = DA ? { eyes: 'Øjne', mouth: 'Mund', cheeks: 'Kinder' } : { eyes: 'Eyes', mouth: 'Mouth', cheeks: 'Cheeks' };
 // The face is always drawn in dark brown, whatever the dough's colour: it looks more natural.
 const DARK_INK = '#3a2418', MOUTH_IN = '#7a2b2b', TONGUE = '#ff8a9a';
 
@@ -1011,7 +1050,7 @@ function potSVG(c) {
     <path d="M14 30V84Q14 95 50 95Q86 95 86 84V30Z" fill="url(#metal)" stroke="#7b8590" stroke-width="2.5"/>
     <rect x="14" y="45" width="72" height="30" fill="currentColor"/>
     <path d="M14 45h72M14 75h72" stroke="rgba(0,0,0,.18)" stroke-width="2"/>
-    <text x="50" y="66" text-anchor="middle" font-size="${c === 'y' ? 15 : 17}" fill="${dark ? '#fff' : '#4a2c1d'}">${p.name}</text>
+    <text x="50" y="66" text-anchor="middle" font-size="${c === 'y' && !DA ? 15 : 17}" fill="${dark ? '#fff' : '#4a2c1d'}">${paintName(c)}</text>
     <ellipse cx="50" cy="30" rx="36" ry="11" fill="#dfe4e9" stroke="#7b8590" stroke-width="2.5"/>
     <ellipse cx="50" cy="31" rx="30" ry="8" fill="currentColor" stroke="rgba(0,0,0,.15)" stroke-width="1"/>
     <path d="M64 36q5 0 6 6v8q0 4-3 4t-3-4z" fill="currentColor" stroke="rgba(0,0,0,.12)" stroke-width="1"/>
@@ -1021,7 +1060,7 @@ function potSVG(c) {
 for (const c of ORDER) {
   const b = document.createElement('button');
   b.className = 'pot'; b.dataset.c = c; b.style.color = rgb(PAINTS[c].rgb);
-  b.setAttribute('aria-label', PAINTS[c].name + ' paint');
+  b.setAttribute('aria-label', DA ? cap(paintName(c)) + ' maling' : PAINTS[c].name + ' paint');
   b.innerHTML = potSVG(c);
   b.addEventListener('click', () => addPaint(c, b));
   b.addEventListener('animationend', () => b.classList.remove('shake'));
@@ -1046,7 +1085,7 @@ function addPaint(c, pot) {
     sfx('nope'); return;
   }
   const r = pot.getBoundingClientRect();
-  sfx('tin', { pan: screenPan(r.left + r.width / 2) }); say(cap(PAINTS[c].name) + '!');
+  sfx('tin', { pan: screenPan(r.left + r.width / 2) }); say(cap(paintName(c)) + '!');
   everPainted = true; idleT = 0;
   flights.push({ c, splat: makeSplat(), t: 0, sx: r.left + r.width / 2, sy: r.top + r.height * 0.32 });
 }
@@ -1088,8 +1127,8 @@ function renderRecipe(el, p, fresh) {
 }
 function updateLabel() {
   let text, wait = true;
-  if (!dollops.length) text = flights.length ? '…' : 'Add some paint!';
-  else if (!allMixed()) text = 'Squish to mix!';
+  if (!dollops.length) text = flights.length ? '…' : DA ? 'Kom noget maling på!' : 'Add some paint!';
+  else if (!allMixed()) text = DA ? 'Mas for at blande!' : 'Squish to mix!';
   else { text = colorLabel(colorName(counts())); wait = false; }
   if (cnameEl.textContent !== text) {
     cnameEl.textContent = text;
@@ -1115,7 +1154,7 @@ for (const grp of Object.keys(FACE)) {
   for (const v of FACE[grp]) {
     const b = document.createElement('button');
     b.className = 'opt'; b.dataset.group = grp; b.dataset.value = v;
-    b.setAttribute('aria-label', `${v} ${grp}`);
+    b.setAttribute('aria-label', DA ? `${FACE_TITLE[grp]} ${FACE[grp].indexOf(v) + 1}` : `${v} ${grp}`);
     b.setAttribute('aria-pressed', face[grp] === v);
     const cv = document.createElement('canvas'); cv.width = cv.height = 120;
     b.appendChild(cv); box.appendChild(b);
@@ -1238,7 +1277,7 @@ function startSteam() {
   steam = { t: 0, done: {} };
   if (AC.bed) AC.bed.g.gain.setTargetAtTime(0, AC.ctx.currentTime, 0.05);   // the squish layer isn't updated while steaming
   sfx('whoosh');
-  say("Let's steam it!");   // the word is only written on the button, so say it too
+  say(DA ? 'Lad os dampe den!' : "Let's steam it!");   // the word is only written on the button, so say it too
 }
 function once(key, at) { if (steam.t >= at && !steam.done[key]) { steam.done[key] = true; return true; } return false; }
 function updateSteam(dt) {
@@ -1256,7 +1295,7 @@ function updateSteam(dt) {
     const name = colorName(counts());
     // the brass plays the "ta-da"; the voice comes in after it, brighter than usual
     clearTimeout(tadaTimer);
-    tadaTimer = setTimeout(() => say(name === 'mystery' ? MYSTERY : `${cap(an(name))} dumpling!`, true, { pitch: 1.4, rate: 1.0 }), 750);
+    tadaTimer = setTimeout(() => say(name === 'mystery' ? MYSTERY : aDumpling(name) + '!', true, { pitch: 1.4, rate: 1.0 }), 750);
     sparkle(cx, base - size * 1.4, 22, 260);
   }
   if (t >= STEAM_END) finishSteam();
@@ -1286,13 +1325,17 @@ function steamScene() {
 }
 
 /* ================= shelf ================= */
-const SHELF_KEY = 'dumpling-squish-shelf-v1';
+// the shelf keeps the newest MAX_SHELF dumplings: when it's full, the oldest is deleted
+const SHELF_KEY = 'dumpling-squish-shelf-v1', MAX_SHELF = 30;
 let shelf = [];
 try {
   const s = JSON.parse(localStorage.getItem(SHELF_KEY) || '[]');
-  if (Array.isArray(s)) shelf = s.filter(i => i && i.parts && Array.isArray(i.color));
+  if (Array.isArray(s)) shelf = s.filter(i => i && i.parts && Array.isArray(i.color)).slice(0, MAX_SHELF);
 } catch (e) { /* storage unavailable or damaged */ }
-function saveShelf() { try { localStorage.setItem(SHELF_KEY, JSON.stringify(shelf)); } catch (e) { /* storage full or unavailable */ } }
+function saveShelf() {
+  shelf = shelf.slice(0, MAX_SHELF);   // newest first, so this drops the oldest
+  try { localStorage.setItem(SHELF_KEY, JSON.stringify(shelf)); } catch (e) { /* storage full or unavailable */ }
+}
 function drawThumb(cv, item) {
   const g = cv.getContext('2d');
   g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 170, 140);
@@ -1306,7 +1349,7 @@ function openShelf() {
     const b = document.createElement('button');
     const name = colorName(item.parts);
     b.className = 'cell' + (i === 0 ? ' new' : '');
-    b.setAttribute('aria-label', name === 'mystery' ? 'A dumpling in a mystery colour' : `${name} dumpling`);
+    b.setAttribute('aria-label', name === 'mystery' ? (DA ? 'En dumpling i en mystisk farve' : 'A dumpling in a mystery colour') : aDumpling(name));
     const cv = document.createElement('canvas'); cv.width = 340; cv.height = 280;
     drawThumb(cv, item);
     const dots = document.createElement('div'); dots.className = 'recipe';
@@ -1315,7 +1358,7 @@ function openShelf() {
     b.addEventListener('click', () => {
       unlock();
       b.classList.remove('boing', 'new'); void b.offsetWidth; b.classList.add('boing');
-      sfx('boop'); say(name === 'plain' ? 'Plain dough!' : colorSay(name));
+      sfx('boop'); say(name === 'plain' ? (DA ? 'Almindelig dej!' : 'Plain dough!') : colorSay(name));
     });
     grid.appendChild(b);
   });
@@ -1368,9 +1411,9 @@ document.addEventListener('visibilitychange', () => {
 function showHint() {
   let want = '';
   if (!busy && appear >= 1) {
-    if (!everSquished && T > 1) want = 'Squish me!';
-    else if (dollops.length && !allMixed() && !ptrs.size && idleT > 2.5) want = 'Squish to mix the paint!';
-    else if (!dollops.length && !everPainted && idleT > 5) want = 'Tap a paint tin!';
+    if (!everSquished && T > 1) want = DA ? 'Mas mig!' : 'Squish me!';
+    else if (dollops.length && !allMixed() && !ptrs.size && idleT > 2.5) want = DA ? 'Mas for at blande malingen!' : 'Squish to mix the paint!';
+    else if (!dollops.length && !everPainted && idleT > 5) want = DA ? 'Tryk på en malerbøtte!' : 'Tap a paint tin!';
   }
   if (want) hint.textContent = want;
   hint.classList.toggle('show', !!want);

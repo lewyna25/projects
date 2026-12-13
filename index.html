@@ -101,6 +101,14 @@ footer {
   font-size: 15px; font-weight: 600; box-shadow: 0 2px 6px rgba(30, 60, 30, 0.25);
 }
 .grown-ups:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+/* language flags: the language in use in colour, the other greyed out */
+.langs { display: inline-flex; gap: 10px; align-items: center; }
+.lang { display: block; border: 0; padding: 0; background: none; cursor: pointer; line-height: 0; border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(30, 60, 30, 0.3); transition: filter 0.2s, opacity 0.2s; }
+.lang svg { display: block; border-radius: 5px; }
+.lang:not(.on) { filter: grayscale(1); opacity: 0.5; }
+.lang:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; }
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) {
   .cloud, .game { animation: none; }
@@ -114,8 +122,8 @@ footer {
   <svg class="cloud" viewBox="0 0 180 70"><g fill="#fff"><circle cx="45" cy="44" r="24"/><circle cx="82" cy="32" r="30"/><circle cx="122" cy="40" r="26"/><rect x="40" y="40" width="100" height="28" rx="14"/></g></svg>
 </div>
 <main>
-  <h1>Let's play!</h1>
-  <nav class="games" aria-label="Games">
+  <h1 data-da="Lad os lege!">Let's play!</h1>
+  <nav class="games" aria-label="Games" data-da-label="Spil">
     <a class="game" href="unicorn-quest/">
       <img src="unicorn-quest/tile.jpg" alt="" width="800" height="600">
       <span>Unicorn Quest</span>
@@ -134,9 +142,45 @@ footer {
     </a>
   </nav>
   <footer>
-    <a class="grown-ups" href="grown-ups/"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="8.5" cy="5" r="2.6"/><path d="M4.5 21v-7.5a4 4 0 0 1 8 0V21z"/><circle cx="17" cy="10.2" r="2"/><path d="M14 21v-4.6a3 3 0 0 1 6 0V21z"/></g></svg>Info for grown-ups</a>
-    <p>Play Corner · © 2026 LeWyna · Free to share and adapt, never for money (CC BY-NC-SA 4.0)</p>
+    <div class="links">
+      <a class="grown-ups" href="grown-ups/"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="8.5" cy="5" r="2.6"/><path d="M4.5 21v-7.5a4 4 0 0 1 8 0V21z"/><circle cx="17" cy="10.2" r="2"/><path d="M14 21v-4.6a3 3 0 0 1 6 0V21z"/></g></svg><span data-da="Info til voksne">Info for grown-ups</span></a>
+      <div class="langs" role="group" aria-label="Language" data-da-label="Sprog">
+        <button class="lang" type="button" data-lang="en" lang="en" aria-label="English"><svg viewBox="0 0 60 30" width="48" height="24" aria-hidden="true"><clipPath id="uk-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg></button>
+        <button class="lang" type="button" data-lang="da" lang="da" aria-label="Dansk"><svg viewBox="0 0 37 28" width="32" height="24" aria-hidden="true"><path d="M0 0h37v28H0z" fill="#c8102e"/><path d="M12 0h4v28h-4zM0 12h37v4H0z" fill="#fff"/></svg></button>
+      </div>
+    </div>
+    <p data-da="Play Corner · © 2026 LeWyna · Gratis at dele og bearbejde, aldrig for penge (CC BY-NC-SA 4.0)">Play Corner · © 2026 LeWyna · Free to share and adapt, never for money (CC BY-NC-SA 4.0)</p>
   </footer>
 </main>
+<script>
+'use strict';
+/* The language for the whole site: English or Danish, saved on this device ('pc-lang') and read by every game.
+   Without a choice, a device set to Danish starts in Danish. Words carry their Danish in data-da and data-da-label. */
+function getLang() {
+  try { const l = localStorage.getItem('pc-lang'); if (l === 'en' || l === 'da') return l; } catch (e) { /* storage unavailable */ }
+  return /^da\b/i.test(navigator.language || '') ? 'da' : 'en';
+}
+function showLang(lang) {
+  const da = lang === 'da';
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll('[data-da]')) {
+    if (el.dataset.en == null) el.dataset.en = el.textContent;
+    el.textContent = da ? el.dataset.da : el.dataset.en;
+  }
+  for (const el of document.querySelectorAll('[data-da-label]')) {
+    if (el.dataset.enLabel == null) el.dataset.enLabel = el.getAttribute('aria-label');
+    el.setAttribute('aria-label', da ? el.dataset.daLabel : el.dataset.enLabel);
+  }
+  for (const b of document.querySelectorAll('.lang')) { const on = b.dataset.lang === lang; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  const gu = document.querySelector('.grown-ups');   // the Danish page sits next to the English one
+  if (gu.dataset.enHref == null) gu.dataset.enHref = gu.getAttribute('href');
+  gu.setAttribute('href', da ? gu.dataset.enHref.replace(/(index\.html)?$/, 'da.html') : gu.dataset.enHref);
+}
+for (const b of document.querySelectorAll('.lang')) b.addEventListener('click', () => {
+  try { localStorage.setItem('pc-lang', b.dataset.lang); } catch (e) { /* storage unavailable: the choice lasts until the page closes */ }
+  showLang(b.dataset.lang);
+});
+showLang(getLang());
+</script>
 </body>
 </html>

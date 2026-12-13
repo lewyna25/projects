@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<!--
+  Info for grown-ups (in Danish), part of Play Corner. © 2026 LeWyna, https://github.com/lewyna25/projects
+  Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+  share and adapt with credit, never for money (no ads, no selling). See LICENSE.
+-->
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="LeWyna">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Info til voksne · Play Corner</title>
+<meta name="description" content="Hvad hvert spil i Play Corner lærer barnet, hvordan det gør det, og idéer til at lege sammen.">
+<meta name="theme-color" content="#7fd0ff">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Fredoka'; font-weight: 300 700; font-display: swap; src: url(../fonts/fredoka.woff2) format('woff2'); }</style>
+<style>
+:root {
+  /* The menu's sky and hill, with the reading done on white cards. */
+  --sky-top: #7fd0ff;
+  --sky-low: #dff5ff;
+  --grass: #6cc35a;
+  --grass-dark: #4e9a4a;
+  --ink: #2b1a4a;
+  --ink-soft: #5b4a78;
+  --purple: #5a3c8c;
+  --tint: #f4efff;
+  --card: #ffffff;
+  --gold: #ffd23f;
+  --font: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body {
+  min-height: 100vh;
+  font-family: var(--font); font-weight: 400; color: var(--ink);
+  font-size: 18px; line-height: 1.55;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The scenery stays put behind the scrolling text (a fixed layer, since iPads ignore background-attachment: fixed). */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(150% 55% at 50% 118%, var(--grass) 0 62%, transparent 62.4%),
+    radial-gradient(120% 45% at 15% 112%, var(--grass-dark) 0 60%, transparent 60.4%),
+    linear-gradient(var(--sky-top), var(--sky-low) 70%);
+}
+main {
+  width: 100%; max-width: 820px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 24px;
+  padding: calc(20px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+}
+.back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px 10px 12px; border-radius: 999px;
+  background: rgba(43, 26, 74, 0.84); color: #fff; text-decoration: none;
+  font-size: 18px; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+.back:focus-visible, .play:focus-visible, .jump a:focus-visible, a:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+/* language flags: the language in use in colour, the other greyed out */
+.langs { display: inline-flex; gap: 10px; align-items: center; }
+.lang { display: block; border: 0; padding: 0; background: none; cursor: pointer; line-height: 0; border-radius: 5px;
+  box-shadow: 0 2px 6px rgba(30, 60, 30, 0.3); transition: filter 0.2s, opacity 0.2s; }
+.lang svg { display: block; border-radius: 5px; }
+.lang:not(.on) { filter: grayscale(1); opacity: 0.5; }
+.lang:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.topbar .back { align-self: auto; }
+h1 {
+  font-size: clamp(38px, 7vw, 56px); font-weight: 700; line-height: 1.05; text-align: center;
+  color: #fff; text-shadow: 0 4px 0 var(--purple), 0 8px 18px rgba(43, 26, 74, 0.35);
+  text-wrap: balance;
+}
+.card {
+  background: var(--card); border-radius: 30px; padding: clamp(20px, 4vw, 32px);
+  box-shadow: 0 8px 0 rgba(43, 26, 74, 0.14), 0 18px 32px rgba(43, 26, 74, 0.16);
+}
+.lead p + p { margin-top: 12px; }
+.lead p:first-child { font-size: 21px; font-weight: 500; }
+.jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.jump a {
+  display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px;
+  background: var(--tint); color: var(--ink); text-decoration: none; font-weight: 600;
+}
+.jump img { width: 44px; height: 33px; object-fit: cover; border-radius: 999px; }
+
+.game-info header { display: grid; grid-template-columns: 200px 1fr; gap: 20px; align-items: center; margin-bottom: 8px; }
+.game-info header img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 20px; display: block; }
+h2 { font-size: 32px; font-weight: 700; line-height: 1.1; }
+.tagline { margin-top: 6px; color: var(--ink-soft); font-weight: 500; }
+.play {
+  display: inline-block; margin-top: 12px; padding: 8px 22px; border-radius: 999px;
+  background: var(--gold); color: var(--ink); text-decoration: none; font-weight: 700;
+  box-shadow: 0 4px 0 #d9a800;
+}
+.play:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9a800; }
+h3 { font-size: 22px; font-weight: 600; color: var(--purple); margin: 22px 0 6px; }
+p + p { margin-top: 10px; }
+p + ul { margin-top: 8px; }
+ul { padding-left: 1.3em; }
+li + li { margin-top: 6px; }
+li::marker { color: var(--purple); }
+.together { list-style: none; padding: 0; display: grid; gap: 10px; }
+.together li { margin: 0; padding: 12px 16px; border-radius: 18px; background: var(--tint); }
+.together q { font-weight: 600; quotes: '“' '”'; }
+b, strong { font-weight: 600; }
+a { color: var(--purple); }
+
+footer {
+  margin-top: 8px; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.5;
+  color: #fff; text-shadow: 0 1px 2px rgba(30, 60, 30, 0.6); text-wrap: balance;
+}
+footer a { color: #fff; }
+
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  .game-info header { grid-template-columns: 1fr; }
+  .game-info header img { max-width: 320px; }
+  h2 { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a class="back" href="../"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Tilbage til spillene</a>
+    <nav class="langs" aria-label="Sprog">
+      <a class="lang" href="./" data-lang="en" lang="en" aria-label="English"><svg viewBox="0 0 60 30" width="48" height="24" aria-hidden="true"><clipPath id="uk-t"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-t)" stroke="#c8102e" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg></a>
+      <a class="lang on" href="da.html" data-lang="da" lang="da" aria-label="Dansk" aria-current="page"><svg viewBox="0 0 37 28" width="32" height="24" aria-hidden="true"><path d="M0 0h37v28H0z" fill="#c8102e"/><path d="M12 0h4v28h-4zM0 12h37v4H0z" fill="#fff"/></svg></a>
+    </nav>
+  </div>
+  <h1>Info til voksne</h1>
+
+  <section class="card lead">
+    <p>Play Corner er en lille samling læringsspil for børn, der ikke kan læse endnu, cirka 3 til 6 år.</p>
+    <p>Hvert spil lærer barnet én ting, og legen er bygget op omkring den. Alt vigtigt bliver sagt højt eller vist som et billede. Der er ingen tidsgrænser, ingen point at tabe og ingen forkerte svar, så et barn kan sagtens spille alene. Spillene fungerer dog bedst med en voksen i nærheden, som kan snakke med om det, der sker. Herunder kan du læse, hvad hvert spil lærer barnet, hvordan det gør det, og få nogle idéer til at lege sammen.</p>
+    <p>Spillenes navne er på engelsk; alt andet er på dansk.</p>
+    <nav class="jump" aria-label="Spil på denne side">
+      <a href="#unicorn-quest"><img src="../unicorn-quest/tile.jpg" alt="" width="44" height="33">Unicorn Quest</a>
+      <a href="#dumpling-squish"><img src="../dumpling-squish/tile.jpg" alt="" width="44" height="33">Dumpling Squish</a>
+      <a href="#snowman"><img src="../snowman/tile.jpg" alt="" width="44" height="33">Build a Snowman</a>
+      <a href="#calculator"><img src="../calculator/tile.jpg" alt="" width="44" height="33">Calculator</a>
+      <!-- games: jump links -->
+      <a href="#about">Om spillene</a>
+    </nav>
+  </section>
+
+  <section class="card game-info" id="unicorn-quest" aria-labelledby="uq-title">
+    <header>
+      <img src="../unicorn-quest/tile.jpg" alt="En enhjørning på en blomstereng" width="800" height="600">
+      <div>
+        <h2 id="uq-title">Unicorn Quest</h2>
+        <p class="tagline">At tælle fra 1 til 10 · 3&nbsp;til&nbsp;6&nbsp;år</p>
+        <a class="play" href="../unicorn-quest/">Spil</a>
+      </div>
+    </header>
+
+    <h3>Det lærer barnet</h3>
+    <ul>
+      <li><b>At tælle ting én ad gangen</b> og sige ét tal for hver ting, op til ti.</li>
+      <li><b>At forbinde et sagt tal, et skrevet tal og en mængde.</b> "Syv", tallet 7 og syv udfyldte prikker betyder det samme.</li>
+      <li><b>At vide, hvornår man skal stoppe.</b> Hvert mål har en ende, og barnet kan se, når det er nået.</li>
+      <li><b>At skelne mellem ting.</b> Kun nogle slags skatte tæller, så barnet skal lægge mærke til, hvilke det leder efter.</li>
+    </ul>
+
+    <h3>Sådan gør spillet</h3>
+    <p>Barnet trækker en enhjørning rundt på en eng for at finde skatte, der er gemt bag træer, buske og blomster. Hver mission beder om tre slags skatte, mellem én og ti af hver, og en stemme læser målet højt: <q>Find to diamanter, ti blomster og ni svampe!</q></p>
+    <p>Hvert fund bliver talt højt. Nederst på skærmen har hver slags skat et stort tal og en række prikker, der fyldes op i rækker af fem, ligesom de rammer med ti felter, der bruges i matematikundervisningen. Så kan barnet se syv som "fem og to mere" i stedet for at tælle fra en hver gang. Når et mål er nået, siger stemmen det (<q>Ni svampe!</q>), og rækken får et flueben.</p>
+    <p>De to andre slags skatte er også gemt på engen. Når barnet samler dem op, glimter det, men de tæller ikke med. Det er en blid øvelse i at sortere.</p>
+    <p>Hvis der går 20 sekunder uden et fund, der tæller, samler der sig en gnist på enhjørningens horn, og den flyver hen mod den nærmeste skat, der stadig mangler, og igen hvert 10. sekund derefter. Hvis skatten er på skærmen, glimter dens gemmested; hvis ikke, flyver gnisten ud over kanten for at vise, hvilken vej man skal gå. Gnisten viser vej, men finder ikke skatten for barnet, så det er stadig barnet, der leder og tæller.</p>
+
+    <h3>Leg sammen</h3>
+    <ul class="together">
+      <li>Tæl med sammen med stemmen, og hold en finger op for hver skat.</li>
+      <li>Peg på de tomme prikker: <q>Hvor mange svampe mangler vi?</q> Tæl så de tomme prikker sammen.</li>
+      <li>Når der dukker en skat op, som ikke er på listen: <q>Er det en af vores?</q></li>
+      <li>Sammenlign til sidst: <q>Fandt vi flest blomster eller flest diamanter? Hvordan ved du det?</q></li>
+      <li>Gå på en rigtig skattejagt væk fra skærmen: <q>Kan du finde tre kogler og fem blade?</q></li>
+    </ul>
+
+    <h3>Godt at vide</h3>
+    <ul>
+      <li>Træk enhjørningen med en finger. På en computer virker piletasterne også.</li>
+      <li>Spilledåsemusikken har sin egen knap øverst, adskilt fra lydeffekterne.</li>
+      <li>Hvis man forlader en mission halvvejs, bliver man spurgt først, så et uheldigt tryk på hjem-knappen ikke sletter den.</li>
+    </ul>
+  </section>
+
+  <section class="card game-info" id="dumpling-squish" aria-labelledby="ds-title">
+    <header>
+      <img src="../dumpling-squish/tile.jpg" alt="Tre smilende dumplings i forskellige farver" width="800" height="600">
+      <div>
+        <h2 id="ds-title">Dumpling Squish</h2>
+        <p class="tagline">At blande farver · 3&nbsp;til&nbsp;6&nbsp;år</p>
+        <a class="play" href="../dumpling-squish/">Spil</a>
+      </div>
+    </header>
+
+    <h3>Det lærer barnet</h3>
+    <ul>
+      <li><b>Farvernes navne</b>, også dem midt imellem, som rødorange, blågrøn og brun.</li>
+      <li><b>At blande farver</b>: rød, gul og blå bliver til orange, grøn, lilla og, alle tre sammen, brun.</li>
+      <li><b>Lysere og mørkere.</b> Hvid gør en farve lysere ("lyseblå", "lyserød"), og sort gør den mørkere ("mørkegrøn").</li>
+      <li><b>Mængden betyder noget.</b> To røde og en gul giver en mere rødlig orange end en af hver.</li>
+      <li><b>Årsag og virkning</b>, og en masse dejlig masen.</li>
+    </ul>
+
+    <h3>Sådan gør spillet</h3>
+    <p>En dumpling af almindelig dej ligger på et bræt ved siden af fem malerbøtter: rød, gul, blå, hvid og sort. Hvert tryk på en bøtte giver en klat maling på dejen, og stemmen siger farven. Så maser barnet dejen ved at trykke, holde og trække i den, og malingen hvirvler ind. Når den er helt blandet, lyder der en klokke, og stemmen siger den nye farve: <q>Lyselilla!</q> Nogle grumsede blandinger har ikke et enkelt navn, så der spørger den i stedet: <q>Åh, hvilken farve er det?</q> Det er et godt øjeblik til at finde et navn sammen.</p>
+    <p>Blandingen følger rigtig maling, ikke computerskærme: rød og gul giver orange, og alle tre giver brun. Sort er meget stærkere end hvid, ligesom i en malerkasse, så en enkelt dråbe sort ændrer meget. En række prikker under dumplingen viser opskriften, så man kan se og tælle, hvad der er kommet i.</p>
+    <p>Bagefter giver barnet dumplingen et ansigt og damper den, og så kommer den op på en hylde sammen med de andre. Der er intet mål og intet at gøre rigtigt: det er fri leg, hvor man kan eksperimentere.</p>
+
+    <h3>Leg sammen</h3>
+    <ul class="together">
+      <li>Gæt, før I maser: <q>Hvad tror du, gul og blå bliver til?</q></li>
+      <li>Giv en lille udfordring: <q>Kan vi lave lyserød? Hvad skal vi bruge?</q></li>
+      <li>Tæl prikkerne i opskriften: <q>To røde og en hvid. Lad os lave den igen med to hvide.</q></li>
+      <li>Sammenlign en dråbe hvid med en dråbe sort: <q>Hvilken ændrede den mest?</q></li>
+      <li>Kig på hylden: <q>Hvilke dumplings har samme farve, bare lysere?</q></li>
+      <li>Prøv det bagefter i virkeligheden med maling eller modellervoks.</li>
+    </ul>
+
+    <h3>Godt at vide</h3>
+    <ul>
+      <li>Der er plads til seks klatter i hver bøtte og femten på en dumpling. En fuld bøtte vrikker i stedet for at hælde.</li>
+      <li>Hylden gemmer de nyeste 30 dumplings på enheden. Når den er fuld, gør den ældste plads til den nye. Sletter man browserens data, bliver hylden tømt.</li>
+    </ul>
+  </section>
+
+  <section class="card game-info" id="snowman" aria-labelledby="sn-title">
+    <header>
+      <img src="../snowman/tile.jpg" alt="En snemand med rød hue med kvast, vrikkeøjne og rødt halstørklæde, og en snebold, der ruller hen over sneen" width="800" height="600">
+      <div>
+        <h2 id="sn-title">Build a Snowman</h2>
+        <p class="tagline">At sammenligne og ordne efter størrelse · 3&nbsp;til&nbsp;6&nbsp;år</p>
+        <a class="play" href="../snowman/">Spil</a>
+      </div>
+    </header>
+
+    <h3>Det lærer barnet</h3>
+    <ul>
+      <li><b>At sammenligne størrelser</b>: stor og lille, større og mindre, størst og mindst.</li>
+      <li><b>At ordne ting efter størrelse</b>: en snemand kan kun stå, hvis hver snebold er mindre end den nedenunder, så den største skal nederst.</li>
+      <li><b>Mere giver mere</b>: jo længere en snebold bliver rullet, jo større bliver den.</li>
+      <li><b>Finmotorik</b>: at glide, løfte og trække, og at lægge ting præcis, hvor de skal være.</li>
+    </ul>
+
+    <h3>Sådan gør spillet</h3>
+    <p>Når barnet lader en finger glide hen over sneen, ruller det en snebold. Den vokser, mens den ruller, og efterlader et spor, hvor sneen er blevet taget med. Når en snebold har ligget stille i nogle sekunder, beholder den sin størrelse, så den kan skubbes på plads. En lille snebold kan løftes op på en større, og snemanden kan blive så høj, som sneboldene tillader. En snebold, der er større end den nedenunder eller cirka lige så stor, vakler og ruller ned, og en stemme siger hvorfor: <q>For stor! De store snebolde skal nederst.</q> Der er ingen summer, og intet går tabt; snebolden kommer bare tilbage på sneen.</p>
+    <p>Så er der 18 ting, der kan trækkes over på snemanden: tre slags øjne, to næser, tre munde (den ene et stort grin skåret i sneen), knapper, pindearme, to halstørklæder, en butterfly, tre hatte, ørevarmere og hjertebriller. De kommer derhen, hvor barnet lægger dem (brillerne finder selv øjnene), og passer til den snebold, de lander på.</p>
+    <p><q>Færdig!</q> sætter snemanden ind i en snekugle, og stemmen siger <q>Godt klaret!</q> Når man trykker på en snekugle, hvirvler sneen rundt. Snekuglerne står på en hylde, og man kan tage hvilken som helst af dem ned og ryste den igen. Rulningen har lydeffekter, men ingen stemme, og intet er på tid.</p>
+
+    <h3>Leg sammen</h3>
+    <ul class="together">
+      <li>Spørg: <q>Hvilken snebold er størst? Hvilken er mindst?</q></li>
+      <li>Bed om en snebold, der er <q>større end den her</q> eller <q>mindre end den der</q>, og tjek så sammen.</li>
+      <li>Rul tre eller fire snebolde, og sig dem i rækkefølge: lille, større, størst.</li>
+      <li>Gæt, før en snebold kommer op: passer den, eller er den for stor?</li>
+      <li>Tæl sneboldene i hver snemand på hylden. Hvilken snemand er højest?</li>
+      <li>Snak om rigtig sne: hvorfor bliver en rullet snebold større? Hvor bliver sneen af, når en snemand smelter?</li>
+      <li>Byg en af modellervoks, eller udenfor når det sner, og brug samme regel: de store nederst.</li>
+    </ul>
+
+    <h3>Godt at vide</h3>
+    <ul>
+      <li>Der kan ligge fem løse snebolde ad gangen. Laver man en til, smelter den mindste løse snebold, aldrig den, man lige har lavet. Snebolde i en snemand og snebolde med ting på smelter aldrig.</li>
+      <li>Trykker man på den nederste del af en snemand, flytter man hele snemanden; trykker man på den øverste snebold, løfter man den af.</li>
+      <li>Trækker man en ting af snemanden og slipper den på tom sne, kommer den tilbage i panelet.</li>
+      <li>Snemanden, man er i gang med, og hylden med snekugler (de nyeste 60) gemmes kun på denne enhed. Ud over lydindstillingen gemmes der ikke andet.</li>
+    </ul>
+  </section>
+
+  <section class="card game-info" id="calculator" aria-labelledby="ca-title">
+    <header>
+      <img src="../calculator/tile.jpg" alt="Regnestykket 2 plus 3 er 5, med lige så mange jordbær over hvert tal" width="800" height="600">
+      <div>
+        <h2 id="ca-title">Calculator</h2>
+        <p class="tagline">Tal som mængder, plus og minus · 3&nbsp;til&nbsp;6&nbsp;år</p>
+        <a class="play" href="../calculator/">Spil</a>
+      </div>
+    </header>
+
+    <h3>Det lærer barnet</h3>
+    <ul>
+      <li><b>Tal er mængder</b>: hvert tal fra 1 til 10 vises med lige så mange ting over sig.</li>
+      <li><b>At se mængder i femmere</b>: tingene står i tårne af fem, så syv ligner fem og to mere og kan ses uden at tælle én ad gangen.</li>
+      <li><b>Plus er at lægge sammen</b>: ved lighedstegnet flytter begge grupper sammen til én.</li>
+      <li><b>At trække fra</b>: det, der trækkes fra, er tegnet som stiplede omrids, der lægger sig over de ting, de tager, og forsvinder sammen med dem.</li>
+      <li><b>Nul</b>: trækker man præcis lige så mange fra, som der er, bliver der nul tilbage.</li>
+      <li><b>Tegnene</b> +, − og =, og hvordan man siger et regnestykke højt.</li>
+    </ul>
+
+    <h3>Sådan gør spillet</h3>
+    <p>En legetøjslommeregner med kun tasterne 1 til 10, plus, minus og lig med. Barnet trykker på et tal, og det kommer stort frem på skærmen med lige så mange ting over sig (æbler, ænder, cupcakes, bæ og meget mere; en ny slags for hvert regnestykke). Stemmen siger tallet. Så kommer plus eller minus, et tal mere og lig med.</p>
+    <p>I et plusstykke hopper tingene over til resultatet og samles. I et minusstykke svæver hvert stiplet omrids hen til en af tingene, og parret hopper væk; det, der er tilbage, flytter over til resultatet. Så siger stemmen hele regnestykket: <q>Tre plus fire er syv.</q></p>
+    <p>Der er ingen negative tal. Trækker man mere fra, end der er (3 − 5), forsvinder det hele, og stemmen siger <q>Tre minus fem… ingenting tilbage!</q> med en tom plads efter lighedstegnet. Trækker man præcis lige så mange fra, som der er (5 − 5), giver det nul.</p>
+    <p>Et regnestykke har altid to tal. Trykker man på et andet tal før lig med, skifter man tallet ud, og trykker man på det andet tegn, skifter man tegnet. Efter lig med rydder knappen "Nyt regnestykke" skærmen. Der er ingen forkerte svar, og intet er på tid.</p>
+
+    <h3>Leg sammen</h3>
+    <ul class="together">
+      <li>Gæt sammen, før I trykker på lig med: <q>Tre og fire… hvor mange bliver det?</q></li>
+      <li>Tæl tingene i resultatet, og tjek, at stemmen havde ret.</li>
+      <li>Prøv det samme regnestykke omvendt: er 4 + 3 det samme som 3 + 4?</li>
+      <li>Sammenlign <q>ingenting tilbage</q> og <q>nul</q>: hvad er forskellen på 3 − 5 og 5 − 5?</li>
+      <li>Lav regnestykket igen med rigtige ting: knapper, kiks eller legetøjsbiler på bordet.</li>
+    </ul>
+
+    <h3>Godt at vide</h3>
+    <ul>
+      <li>Ud over lydindstillingen gemmes der ikke noget.</li>
+      <li>Det største resultat er 10 + 10 = 20.</li>
+    </ul>
+  </section>
+
+  <!-- games: sections -->
+
+  <section class="card" id="about" aria-labelledby="about-title">
+    <h2 id="about-title">Om spillene</h2>
+
+    <h3>Rolige med vilje</h3>
+    <p>Spillene er lavet til at være rolige, med få indtryk, og nemme at lægge fra sig.</p>
+    <ul>
+      <li>Ingen tidsgrænser, ingen point at tabe og ingen forkerte svar.</li>
+      <li>Intet, der trækker barnet tilbage: ingen belønning for at spille flere dage i træk, ingen daglige gaver eller præmier for at komme igen, intet at låse op og ingen notifikationer.</li>
+      <li>Hver runde slutter naturligt, og den næste begynder først, når barnet selv vælger det.</li>
+      <li>Blide lyde, med en knap i hvert spil til at slå dem fra.</li>
+      <li>Hvis enhedens indstilling for at reducere bevægelse er slået til, dæmper spillene deres animationer.</li>
+    </ul>
+
+    <h3>Gratis og uden reklamer</h3>
+    <p>Spillene er gratis og bliver ved med at være det. Der er ingen reklamer, ingen køb i appen og intet at oprette sig til.</p>
+
+    <h3>Privatliv</h3>
+    <ul>
+      <li>Ingen konti, ingen sporing og ingen brugsstatistik.</li>
+      <li>Alt, hvad et spil gemmer, som et færdigt billede eller et spil i gang, bliver i browseren på denne enhed. Intet bliver sendt nogen steder hen. Sletter man browserens data for siden, forsvinder det.</li>
+      <li>Intet hentes andre steder fra: selv skrifttypen er en del af siden.</li>
+    </ul>
+
+    <h3>Lyd og stemme</h3>
+    <p>Spillene taler med enhedens indbyggede oplæsningsstemme (tekst-til-tale). Hvis du hører lydeffekter, men ingen stemme, så tjek, at der er installeret en stemme i enhedens indstillinger (på Android kan du søge efter "tekst-til-tale" i indstillingerne). Hvert spil har en knap til at slå lyden fra.</p>
+    <p>Spillene taler dansk eller engelsk. Tryk på et flag nederst på Play Corner-siden for at vælge; valget gemmes på denne enhed. På dansk skal enheden have en dansk oplæsningsstemme.</p>
+
+    <h3>På en tablet</h3>
+    <p>Spillene er lavet til tablets, på langs eller på højkant, og virker også på computere og telefoner. Vælg <b>Føj til startskærm</b> (eller <b>Installer</b>) i browserens menu, mens du er på Play Corner-siden, for at åbne dem som en app.</p>
+
+    <h3>Deling og kreditering</h3>
+    <p>Play Corner er lavet af LeWyna. Du er velkommen til at bruge spillene derhjemme, i en klasse eller alle andre steder, og til at dele og bearbejde dem, så længe du nævner, hvor de kommer fra, og aldrig bruger dem til at tjene penge: ingen reklamer, intet salg og ingen betalt adgang. De er udgivet under licensen <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.da">Creative Commons BY-NC-SA 4.0</a>. De fulde betingelser står i filen <a href="https://github.com/lewyna25/projects/blob/main/LICENSE">LICENSE</a> ved siden af <a href="https://github.com/lewyna25/projects">kildekoden</a>.</p>
+  </section>
+
+  <footer>Play Corner · © 2026 LeWyna · Gratis at dele og bearbejde, aldrig for penge (CC BY-NC-SA 4.0)</footer>
+</main>
+<script>
+// a flag saves the language for the whole site (the games read it too), then opens this page in that language
+for (const a of document.querySelectorAll('.lang')) a.addEventListener('click', () => {
+  try { localStorage.setItem('pc-lang', a.dataset.lang); } catch (e) { /* storage unavailable */ }
+});
+</script>
+</body>
+</html>
