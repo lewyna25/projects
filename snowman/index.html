@@ -426,15 +426,18 @@ ACC.bobble = s => {
   g.fillStyle = '#ffffff'; g.strokeStyle = '#8f1f2d'; g.lineWidth = s * 0.03;
   g.beginPath(); g.arc(0, -s * 0.36, s * 0.11, 0, TAU); g.fill(); g.stroke();
 };
+// drawn around the middle of the ball (s is 2.3 ball radii): the band arches just over the top, the muffs sit on the sides
+const MUFF_X = 0.435, MUFF_Y = -0.02, BAND_R = 0.452;
 ACC.earmuffs = s => {
-  g.lineCap = 'round'; g.strokeStyle = '#b04f86'; g.lineWidth = s * 0.08;
-  g.beginPath(); g.arc(0, s * 0.05, s * 0.36, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+  g.lineCap = 'round'; g.strokeStyle = '#b04f86'; g.lineWidth = s * 0.055;
+  g.beginPath(); g.arc(0, 0, s * BAND_R, Math.PI * 1.06, Math.PI * 1.94); g.stroke();
   for (const k of [-1, 1]) {
-    g.fillStyle = '#ff9fcf'; g.strokeStyle = '#b04f86'; g.lineWidth = s * 0.03;
+    const mx = k * s * MUFF_X, my = s * MUFF_Y;
+    g.fillStyle = '#ff9fcf'; g.strokeStyle = '#b04f86'; g.lineWidth = s * 0.025;
     g.beginPath();
-    for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, r = s * (0.15 + (i % 2) * 0.02); i ? g.lineTo(k * s * 0.36 + Math.cos(a) * r, s * 0.08 + Math.sin(a) * r) : g.moveTo(k * s * 0.36 + Math.cos(a) * r, s * 0.08 + Math.sin(a) * r); }
+    for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, r = s * (0.125 + (i % 2) * 0.015); i ? g.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r) : g.moveTo(mx + Math.cos(a) * r, my + Math.sin(a) * r); }
     g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(k * s * 0.36 - s * 0.05, s * 0.03, s * 0.05, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(mx - s * 0.035, my - s * 0.035, s * 0.035, 0, TAU); g.fill();
   }
 };
 ACC.scarf = s => {
@@ -569,7 +572,7 @@ const ACC_LIST = [
 function acc(name, x, y, s, dir) { g.save(); g.translate(x, y); ACC[name](s, dir); g.restore(); }
 // how big each item is drawn on a tile, so small ones (eyes, a carrot) don't look lost
 const TILE = { grin: [1.3, 0, -0.02], carrot: [1.3, -0.2, 0], eyes: [1.6, 0, 0], smile: [1.25, 0, 0.12], buttons: [1.05, 0, 0], arm: [1.1, 0, 0], scarf: [0.95, 0, -0.08],
-  tophat: [1, 0, 0.1], bobble: [1, 0, 0.1], earmuffs: [0.95, 0, 0.05], bow: [1.05, 0, 0], glasses: [1.15, 0, 0],
+  tophat: [1, 0, 0.1], bobble: [1, 0, 0.1], earmuffs: [0.88, 0, 0.17], bow: [1.05, 0, 0], glasses: [1.15, 0, 0],
   googly: [1.4, 0, 0], happy: [1.5, 0, 0.02], rednose: [2.1, 0, 0], oh: [1.6, 0, 0], crown: [1.05, 0, 0.06], scarf2: [0.95, 0, -0.1] };
 function tileAcc(name, cx, cy, size) { const [k, dx, dy] = TILE[name]; acc(name, cx + dx * size * 0.3, cy + dy * size, size * k); }
 
@@ -584,13 +587,13 @@ const EYES = new Set(['eyes', 'googly', 'happy']);   // point away from the midd
 // the rough reach of each drawing as a share of its size: left, top, right, bottom
 const BOX = { arm: [-0.46, -0.34, 0.48, 0.22], scarf: [-0.45, -0.15, 0.45, 0.55], scarf2: [-0.46, -0.16, 0.46, 0.58],
   tophat: [-0.46, -0.44, 0.46, 0.2], bobble: [-0.42, -0.48, 0.42, 0.22], crown: [-0.4, -0.44, 0.4, 0.14],
-  earmuffs: [-0.52, -0.34, 0.52, 0.26], carrot: [-0.12, -0.15, 0.52, 0.15] };
+  earmuffs: [-0.56, -0.5, 0.56, 0.12], carrot: [-0.12, -0.15, 0.52, 0.15] };
 const box = (type, dir) => { const b = BOX[type] || [-0.4, -0.4, 0.4, 0.4]; return dir < 0 ? [-b[2], b[1], -b[0], b[3]] : b; };
 // how far from its middle a thing on the snowman can be picked up: big wraparound things only near their middle,
 // so the ball under them can still be lifted
 const HIT = { scarf: 0.22, scarf2: 0.22, tophat: 0.26, bobble: 0.26, crown: 0.26, arm: 0.36 };
 // things picked up by their parts instead of their middle: [x, y, reach] as shares of their size
-const SPOTS = { earmuffs: [[-0.36, 0.08, 0.2], [0.36, 0.08, 0.2], [0, -0.31, 0.12]] };
+const SPOTS = { earmuffs: [[-MUFF_X, MUFF_Y, 0.15], [MUFF_X, MUFF_Y, 0.15], [0, -BAND_R, 0.1]] };
 const byLayer = (a, b) => LAYER[a.type] - LAYER[b.type] || a.t - b.t;
 
 /* ================= sound ================= */
@@ -1230,6 +1233,7 @@ function dropHeld() {
       const e = accs.filter(a => a.ball === b.id && EYES.has(a.type)).pop();
       if (e) { dx = e.dx; dy = e.dy; }
     }
+    if (h.type === 'earmuffs') { dx = 0; dy = 0; }   // earmuffs dropped anywhere on a ball go round its middle, over the ears
     accs.push({ type: h.type, ball: b.id, dx, dy, k: FIT[h.type], dir, t: T });
     b.touched = T; everDressed = true; dirty = true;
     sfx('pick'); tb.classList.remove('lifted');
