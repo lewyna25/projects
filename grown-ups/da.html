@@ -104,6 +104,12 @@ p + ul { margin-top: 8px; }
 ul { padding-left: 1.3em; }
 li + li { margin-top: 6px; }
 li::marker { color: var(--purple); }
+/* whether this device has a Danish voice, filled in by the script at the end */
+.voice { margin-top: 12px; padding: 14px 18px; border-radius: 18px; background: var(--tint); }
+.voice b.yes { color: #1f8a4c; } .voice b.no { color: #c62f3e; }
+.voice details { margin-top: 8px; } .voice summary { cursor: pointer; font-weight: 600; }
+.voice ol { margin: 8px 0 0 1.2em; display: grid; gap: 6px; }
+.voice details p { margin-top: 10px; }
 .together { list-style: none; padding: 0; display: grid; gap: 10px; }
 .together li { margin: 0; padding: 12px 16px; border-radius: 18px; background: var(--tint); }
 .together q { font-weight: 600; quotes: '“' '”'; }
@@ -142,6 +148,7 @@ footer a { color: #fff; }
     <p>Play Corner er en lille samling læringsspil for børn, der ikke kan læse endnu, cirka 3 til 6 år.</p>
     <p>Hvert spil lærer barnet én ting, og legen er bygget op omkring den. Alt vigtigt bliver sagt højt eller vist som et billede. Der er ingen tidsgrænser, ingen point at tabe og ingen forkerte svar, så et barn kan sagtens spille alene. Spillene fungerer dog bedst med en voksen i nærheden, som kan snakke med om det, der sker. Herunder kan du læse, hvad hvert spil lærer barnet, hvordan det gør det, og få nogle idéer til at lege sammen.</p>
     <p>Spillenes navne er på engelsk; alt andet er på dansk.</p>
+    <p id="voice-warning" hidden><b>Vi fandt ingen dansk stemme på denne enhed</b>, så spillene vil lyde engelske. <a href="#stemme">Sådan installerer du en.</a></p>
     <nav class="jump" aria-label="Spil på denne side">
       <a href="#unicorn-quest"><img src="../unicorn-quest/tile.jpg" alt="" width="44" height="33">Unicorn Quest</a>
       <a href="#dumpling-squish"><img src="../dumpling-squish/tile.jpg" alt="" width="44" height="33">Dumpling Squish</a>
@@ -346,7 +353,20 @@ footer a { color: #fff; }
 
     <h3>Lyd og stemme</h3>
     <p>Spillene taler med enhedens indbyggede oplæsningsstemme (tekst-til-tale). Hvis du hører lydeffekter, men ingen stemme, så tjek, at der er installeret en stemme i enhedens indstillinger (på Android kan du søge efter "tekst-til-tale" i indstillingerne). Hvert spil har en knap til at slå lyden fra.</p>
-    <p>Spillene taler dansk eller engelsk. Tryk på et flag nederst på Play Corner-siden for at vælge; valget gemmes på denne enhed. På dansk skal enheden have en dansk oplæsningsstemme.</p>
+    <p>Spillene taler dansk eller engelsk. Tryk på et flag nederst på Play Corner-siden for at vælge; valget gemmes på denne enhed. På dansk skal enheden have en dansk oplæsningsstemme. Uden en dansk stemme læser browseren de danske ord op med en anden stemme, som regel en engelsk.</p>
+    <div class="voice" id="stemme">
+      <p id="voice-status">Vi kigger efter en dansk stemme på denne enhed…</p>
+      <details id="voice-help">
+        <summary>Sådan installerer du en dansk stemme</summary>
+        <ol>
+          <li><b>Android:</b> åbn Indstillinger, og søg efter "tekst-til-tale". Tryk på tandhjulet ved den foretrukne tjeneste (som regel Google), vælg at installere stemmedata, og vælg dansk.</li>
+          <li><b>iPad og iPhone:</b> Indstillinger → Tilgængelighed → Oplæst indhold → Stemmer → Dansk.</li>
+          <li><b>Mac:</b> Systemindstillinger → Tilgængelighed → Oplæst indhold → Systemstemme → Administrer stemmer → Dansk.</li>
+          <li><b>Windows:</b> Indstillinger → Tid og sprog → Tale → Tilføj stemmer → Dansk. Microsoft Edge har også sine egne danske stemmer.</li>
+        </ol>
+        <p>Luk browseren helt, og åbn den igen bagefter. Menuerne kan hedde lidt andet på din enhed.</p>
+      </details>
+    </div>
 
     <h3>På en tablet</h3>
     <p>Spillene er lavet til tablets, på langs eller på højkant, og virker også på computere og telefoner. Vælg <b>Føj til startskærm</b> (eller <b>Installer</b>) i browserens menu, mens du er på Play Corner-siden, for at åbne dem som en app.</p>
@@ -358,6 +378,28 @@ footer a { color: #fff; }
   <footer>Play Corner · © 2026 LeWyna · Gratis at dele og bearbejde, aldrig for penge (CC BY-NC-SA 4.0)</footer>
 </main>
 <script>
+// Does this device have a Danish voice? The browser speaks with the voices installed on the device; without a Danish
+// one it reads the Danish words with another voice. Some browsers list their voices a moment after the page opens.
+(function () {
+  const status = document.getElementById('voice-status'), help = document.getElementById('voice-help'), warning = document.getElementById('voice-warning');
+  if (!('speechSynthesis' in window)) { status.innerHTML = '<b class="no">✗ Denne browser kan ikke læse op.</b> Prøv en anden browser.'; return; }
+  let done = false;
+  function show(final) {
+    if (done) return;
+    const da = speechSynthesis.getVoices().filter(v => /^da\b/i.test((v.lang || '').replace('_', '-')));
+    if (!da.length && !final) return;   // wait: the list may still be coming
+    done = true;
+    if (da.length) {
+      status.innerHTML = '<b class="yes">✓ Denne enhed har en dansk stemme</b>, så spillene taler dansk.';
+    } else {
+      status.innerHTML = '<b class="no">✗ Vi fandt ingen dansk stemme på denne enhed</b>, så spillene vil læse dansk op med en anden stemme. Installer en dansk stemme:';
+      help.open = true; warning.hidden = false;
+    }
+  }
+  show(false);
+  speechSynthesis.addEventListener('voiceschanged', () => show(false));
+  setTimeout(() => show(true), 2000);
+})();
 // a flag saves the language for the whole site (the games read it too), then opens this page in that language
 for (const a of document.querySelectorAll('.lang')) a.addEventListener('click', () => {
   try { localStorage.setItem('pc-lang', a.dataset.lang); } catch (e) { /* storage unavailable */ }
