@@ -125,9 +125,13 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
   background: var(--gold); box-shadow: 0 5px 0 #d9a400;
 }
 .card button:active { transform: translateY(3px); box-shadow: 0 2px 0 #d9a400; }
-.card button.quiet { background: #ece6f7; box-shadow: 0 5px 0 #c9bde3; }
-.card button.quiet:active { box-shadow: 0 2px 0 #c9bde3; }
-.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 16px; }
+/* yes and no as a tick and a cross, for players who can't read yet: the safe answer first */
+.card .yn { display: flex; align-items: center; gap: 8px; color: #fff; padding: 10px 26px 10px 18px; }
+.card .yn svg { width: 40px; height: 40px; }
+#stay { background: #e2605a; box-shadow: 0 5px 0 #a83a35; }
+#go { background: #4caf6a; box-shadow: 0 5px 0 #2f7d47; }
+.card .yn:active { transform: translateY(4px); box-shadow: none; }
 
 @keyframes pop {
   0% { transform: scale(0.4); opacity: 0; }
@@ -184,8 +188,8 @@ canvas { position: fixed; left: 0; top: 0; display: block; }
     <h1 id="leave-title" data-da="Forlade denne mission?">Leave this mission?</h1>
     <p data-da="De skatte, du har fundet, forsvinder.">The treasures you found will be lost.</p>
     <div class="choices">
-      <button id="stay" type="button" data-da="Leg videre">Keep playing</button>
-      <button id="go" type="button" class="quiet" data-da="Tilbage til spillene">Back to games</button>
+      <button id="stay" class="yn" type="button" aria-label="No, keep playing" data-da-label="Nej, leg videre"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l14 14M23 9 9 23" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg><span data-da="Nej">No</span></button>
+      <button id="go" class="yn" type="button" aria-label="Yes, leave" data-da-label="Ja, gå"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-da="Ja">Yes</span></button>
     </div>
   </div>
 </div>
