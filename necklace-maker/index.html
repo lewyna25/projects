@@ -129,9 +129,10 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outlin
 .hook canvas { width: 200px; height: 260px; margin-top: 24px; transform-origin: 50% 2px; pointer-events: none; }
 .hook.new canvas { animation: hangin 0.9s cubic-bezier(.3, 1.5, .5, 1); }
 .hook.new::after { content: ''; position: absolute; inset: 30px 10px 10px; background: radial-gradient(closest-side, rgba(255, 240, 150, 0.85), transparent); z-index: -1; }
-.hook.swing canvas { animation: swing 1.6s ease-out; }
+.hook.out canvas { visibility: hidden; }   /* taken off its hook to look at up close */
+#peek { position: fixed; inset: 0; z-index: 25; width: 100vw; height: 100vh; touch-action: none; }
+#peek[hidden] { display: none; }
 @keyframes hangin { from { transform: translateY(-60px) scale(0.6); opacity: 0; } }
-@keyframes swing { 12% { transform: rotate(9deg); } 30% { transform: rotate(-7deg); } 48% { transform: rotate(5deg); } 66% { transform: rotate(-3deg); } 84% { transform: rotate(1.5deg); } }
 #empty { text-align: center; font-size: 24px; font-weight: 600; opacity: 0.75; margin-top: 40px; }
 #empty[hidden] { display: none; }
 
@@ -223,6 +224,7 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outlin
   <div id="hooks"></div>
   <p id="empty" hidden data-da="Ingen halskæder endnu. Lav en!">No necklaces yet. Make one!</p>
 </section>
+<canvas id="peek" hidden aria-hidden="true"></canvas>
 
 <div id="leave" class="dialog" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-q">
@@ -744,7 +746,7 @@ function hush(t, dur, type, f0, f1, vol, q = 1, attack = 0.01) {
 }
 // each bead shape has its own note, so ears get a hint too
 const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
-const COOLDOWN = { land: 0.03, pick: 0.04, pop: 0.08, throw: 0.3, jingle: 0.3 };
+const COOLDOWN = { land: 0.03, pick: 0.04, pop: 0.08, throw: 0.3, jingle: 0.3, sparkle: 0.3 };
 function sfx(name, arg) {
   const c = AC.ctx;
   if (!c || AC.muted || c.state !== 'running') return;
@@ -767,6 +769,10 @@ function sfx(name, arg) {
       [1319, 1568].forEach((f, i) => tone(f, f, t + 0.5 + i * 0.06, 0.8, 'sine', 0.08));
       break;
     case 'jingle': for (let i = 0; i < 6; i++) tone(rand(1800, 3300), rand(1700, 3200), t + rand(0, 0.3), 0.4, 'sine', 0.05); break;
+    case 'sparkle':   // a shimmer that climbs, then two soft bells
+      for (let i = 0; i < 10; i++) { const f = 1700 * Math.pow(2, i / 7) * rand(0.98, 1.02); tone(f, f, t + i * 0.045, 0.3, 'sine', 0.05); }
+      tone(1568, 1568, t + 0.42, 0.9, 'triangle', 0.08); tone(2093, 2093, t + 0.48, 1.1, 'sine', 0.06);
+      break;
   }
 }
 
@@ -1344,6 +1350,66 @@ function drawNecklaceThumb(cv, n) {
   n.beads.forEach((b, i) => drawBead(g, b, lay.beads[i].x, lay.beads[i].y, lay.beads[i].a, br));
   drawPendant(g, PENDANTS[n.pendant].kind, lay.pendant.x, lay.pendant.y, bR, 0, 0.12, cleanDeco(n.deco));
 }
+/* ================= a necklace taken off its hook to look at, like a snow globe off its shelf ================= */
+const PEEK_STAY = 4, AFTER_TAP = 2;   // seconds: it goes back after this long, or this long after the last tap
+let peek = null;   // { n, b: its hook, t, lastTap, back: time since it started going back, glints }
+const peekCv = $('peek');
+// the thumbnail's drawing (a 200×260 box), at any scale
+function drawNecklaceAt(g, n, x, y, scale) {
+  g.save(); g.translate(x, y); g.scale(scale, scale);
+  const br = 9, bR = br * 2.3;
+  const lay = loopLayout(n.beads, br, bR, 100, 2, PENDANTS[n.pendant].kind);
+  stringThrough(g, [lay.bail, ...lay.beads, lay.bail], br);
+  n.beads.forEach((b, i) => drawBead(g, b, lay.beads[i].x, lay.beads[i].y, lay.beads[i].a, br));
+  drawPendant(g, PENDANTS[n.pendant].kind, lay.pendant.x, lay.pendant.y, bR, 0, 0.12, cleanDeco(n.deco));
+  g.restore();
+}
+function hookSpot(b) { const r = b.querySelector('canvas').getBoundingClientRect(); return { x: r.left, y: r.top, s: r.width / 200 }; }
+// a finished necklace (always 16 beads) fills the top 185 of the 260 units, so that part is what gets centred
+const NECK_H = 185;
+function peekSpot() { const s = Math.min(innerHeight * 0.82 / NECK_H, innerWidth * 0.8 / 200); return { x: innerWidth / 2 - 100 * s, y: innerHeight / 2 - (NECK_H / 2) * s, s }; }
+function addGlints(P, n) {
+  const golds = ['#fff6c8', '#ffe27a', '#ffffff', '#ffc94d'];
+  for (let i = 0; i < n; i++) P.glints.push({ x: rand(10, 190), y: rand(5, NECK_H), s: rand(7, 16), c: golds[i % golds.length], t: -rand(0, 0.6), max: rand(0.7, 1.1) });
+}
+function openPeek(n, b) {
+  if (peek) return;
+  peek = { n, b, t: 0, lastTap: 0, back: null, glints: [] };
+  b.classList.remove('new'); b.classList.add('out'); peekCv.hidden = false;
+  addGlints(peek, 16); sfx('sparkle');
+}
+function closePeek() {
+  if (!peek) return;
+  peek.b.classList.remove('out'); peek = null; peekCv.hidden = true;
+}
+function updatePeek(dt) {
+  const P = peek; P.t += dt;
+  if (P.back == null && P.t > Math.max(PEEK_STAY, P.lastTap + AFTER_TAP)) P.back = 0;
+  if (P.back != null && (P.back += dt) >= 0.35) { closePeek(); return; }
+  const W = innerWidth, H = innerHeight, w = Math.round(W * DPR), h = Math.round(H * DPR);
+  if (peekCv.width !== w || peekCv.height !== h) { peekCv.width = w; peekCv.height = h; }
+  const g = peekCv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  const ease = k => k * k * (3 - 2 * k);
+  const k = P.back == null ? ease(Math.min(1, P.t / 0.4)) : 1 - ease(P.back / 0.35);
+  const a = hookSpot(P.b), b = peekSpot(), L = (u, v) => u + (v - u) * k;
+  g.fillStyle = `rgba(243, 233, 251, ${0.85 * k})`; g.fillRect(0, 0, W, H);
+  const x = L(a.x, b.x), y = L(a.y, b.y), s = L(a.s, b.s);
+  drawNecklaceAt(g, P.n, x, y, s);
+  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = k;
+  for (let i = P.glints.length - 1; i >= 0; i--) {   // twinkles that swell and fade over the necklace
+    const q = P.glints[i]; q.t += dt;
+    if (q.t >= q.max) { P.glints.splice(i, 1); continue; }
+    if (q.t < 0) continue;
+    g.fillStyle = q.c; twinkle(g, q.x, q.y, q.s * Math.sin(Math.PI * q.t / q.max));
+  }
+  g.restore();
+}
+peekCv.addEventListener('pointerdown', e => {
+  const P = peek; if (!P || P.back != null) return;
+  const b = peekSpot();
+  if (e.clientX > b.x && e.clientX < b.x + 200 * b.s && e.clientY > b.y && e.clientY < b.y + NECK_H * b.s) { P.lastTap = P.t; addGlints(P, 12); sfx('sparkle'); }
+  else P.back = 0;   // a tap beside it puts it back straight away
+});
 function openWall(fresh) {
   const hooks = $('hooks');
   hooks.textContent = '';
@@ -1354,11 +1420,7 @@ function openWall(fresh) {
     const cv = document.createElement('canvas'); cv.width = 400; cv.height = 520;
     drawNecklaceThumb(cv, n);
     b.appendChild(cv);
-    b.addEventListener('click', () => {
-      ensureAudio();
-      b.classList.remove('swing', 'new'); void b.offsetWidth; b.classList.add('swing');
-      sfx('jingle');
-    });
+    b.addEventListener('click', () => { ensureAudio(); openPeek(n, b); });
     hooks.appendChild(b);
   });
   $('empty').hidden = wall.length > 0;
@@ -1408,6 +1470,7 @@ function frame(now) {
     updateSparks(dt);
     if (pendant !== null) renderTray();
   }
+  if (peek) updatePeek(dt);
   requestAnimationFrame(frame);
 }
 // carry on with an unfinished necklace, if there is one
