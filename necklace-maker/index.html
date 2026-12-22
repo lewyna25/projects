@@ -129,6 +129,8 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outlin
 .hook canvas { width: 200px; height: 260px; margin-top: 24px; transform-origin: 50% 2px; pointer-events: none; }
 .hook.new canvas { animation: hangin 0.9s cubic-bezier(.3, 1.5, .5, 1); }
 .hook.new::after { content: ''; position: absolute; inset: 30px 10px 10px; background: radial-gradient(closest-side, rgba(255, 240, 150, 0.85), transparent); z-index: -1; }
+.hook.swing canvas { animation: swing 1.6s ease-out; }
+@keyframes swing { 12% { transform: rotate(9deg); } 30% { transform: rotate(-7deg); } 48% { transform: rotate(5deg); } 66% { transform: rotate(-3deg); } 84% { transform: rotate(1.5deg); } }
 .hook.out canvas { visibility: hidden; }   /* taken off its hook to look at up close */
 #peek { position: fixed; inset: 0; z-index: 25; width: 100vw; height: 100vh; touch-action: none; }
 #peek[hidden] { display: none; }
@@ -746,6 +748,8 @@ function hush(t, dur, type, f0, f1, vol, q = 1, attack = 0.01) {
 }
 // each bead shape has its own note, so ears get a hint too
 const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+// a strum along the wall climbs a pentatonic scale, one note per necklace across the row, so any run sounds like a tune
+const CHIME = [784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637];
 const COOLDOWN = { land: 0.03, pick: 0.04, pop: 0.08, throw: 0.3, jingle: 0.3, sparkle: 0.3 };
 function sfx(name, arg) {
   const c = AC.ctx;
@@ -769,6 +773,7 @@ function sfx(name, arg) {
       [1319, 1568].forEach((f, i) => tone(f, f, t + 0.5 + i * 0.06, 0.8, 'sine', 0.08));
       break;
     case 'jingle': for (let i = 0; i < 6; i++) tone(rand(1800, 3300), rand(1700, 3200), t + rand(0, 0.3), 0.4, 'sine', 0.05); break;
+    case 'chime': { const f = CHIME[arg % CHIME.length]; tone(f, f, t, 0.9, 'triangle', 0.1); tone(f * 2, f * 2, t, 0.5, 'sine', 0.035); tone(f * 3, f * 3, t, 0.25, 'sine', 0.015); break; }
     case 'sparkle':   // a shimmer that climbs, then two soft bells
       for (let i = 0; i < 10; i++) { const f = 1700 * Math.pow(2, i / 7) * rand(0.98, 1.02); tone(f, f, t + i * 0.045, 0.3, 'sine', 0.05); }
       tone(1568, 1568, t + 0.42, 0.9, 'triangle', 0.08); tone(2093, 2093, t + 0.48, 1.1, 'sine', 0.06);
@@ -1410,6 +1415,28 @@ peekCv.addEventListener('pointerdown', e => {
   if (e.clientX > b.x && e.clientX < b.x + 200 * b.s && e.clientY > b.y && e.clientY < b.y + NECK_H * b.s) { P.lastTap = P.t; addGlints(P, 12); sfx('sparkle'); }
   else P.back = 0;   // a tap beside it puts it back straight away
 });
+/* ================= strumming the wall: a finger run along a row swings and chimes each necklace it passes ================= */
+let strum = null;   // { x, y, on: a strum (moved far enough), last: the hook last chimed }
+let strummed = false;   // the click that follows a strum mustn't open the close-up
+function chimeHook(b) {
+  const r = b.getBoundingClientRect(), box = $('hooks').getBoundingClientRect();
+  const col = Math.max(0, Math.round((r.left - box.left) / r.width));   // its place across the row: left is low, right is high
+  b.classList.remove('swing', 'new'); void b.offsetWidth; b.classList.add('swing');
+  sfx('chime', col);
+}
+const hookAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.hook'); };
+$('hooks').addEventListener('pointerdown', e => { strummed = false; strum = { x: e.clientX, y: e.clientY, on: false, last: hookAt(e.clientX, e.clientY) }; });
+$('hooks').addEventListener('pointermove', e => {
+  if (!strum || peek) return;
+  if (!strum.on && Math.hypot(e.clientX - strum.x, e.clientY - strum.y) > 30) {
+    strum.on = strummed = true; ensureAudio();
+    if (strum.last) chimeHook(strum.last);   // the necklace the finger started on chimes too
+  }
+  if (!strum.on) return;
+  const h = hookAt(e.clientX, e.clientY);
+  if (h && h !== strum.last) { strum.last = h; chimeHook(h); }
+});
+for (const ev of ['pointerup', 'pointercancel']) $('hooks').addEventListener(ev, () => { strum = null; });
 function openWall(fresh) {
   const hooks = $('hooks');
   hooks.textContent = '';
@@ -1420,7 +1447,7 @@ function openWall(fresh) {
     const cv = document.createElement('canvas'); cv.width = 400; cv.height = 520;
     drawNecklaceThumb(cv, n);
     b.appendChild(cv);
-    b.addEventListener('click', () => { ensureAudio(); openPeek(n, b); });
+    b.addEventListener('click', () => { if (strummed) { strummed = false; return; } ensureAudio(); openPeek(n, b); });
     hooks.appendChild(b);
   });
   $('empty').hidden = wall.length > 0;
