@@ -122,6 +122,12 @@ footer a { color: #fff; }
   .game-info header img { max-width: 320px; }
   h2 { font-size: 28px; }
 }
+.ends { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--tint); }
+.ends a {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px 8px 12px; border-radius: 999px;
+  background: var(--tint); color: var(--ink); text-decoration: none; font-weight: 600;
+}
+.ends svg { width: 20px; height: 20px; flex: none; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
@@ -454,6 +460,16 @@ footer a { color: #fff; }
 for (const a of document.querySelectorAll('.lang')) a.addEventListener('click', () => {
   try { localStorage.setItem('pc-lang', a.dataset.lang); } catch (e) { /* storage unavailable */ }
 });
+</script>
+<script>
+// each game's section ends with a way back up the page and a way back to the games
+for (const s of document.querySelectorAll('.game-info')) {
+  const nav = document.createElement('nav');
+  nav.className = 'ends';
+  nav.innerHTML = '<a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11.5 12 5.5l6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>To the top</a>'
+    + '<a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4.5l8 6.7V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Back to the games</a>';
+  s.append(nav);
+}
 </script>
 </body>
 </html>
