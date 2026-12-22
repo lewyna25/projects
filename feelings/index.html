@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<!--
+  Feelings, part of Play Corner. © 2026 LeWyna, https://github.com/lewyna25/projects
+  Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+  share and adapt with credit, never for money (no ads, no selling). See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="LeWyna">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Feelings</title>
+<meta name="theme-color" content="#fff1dc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Fredoka'; font-weight: 300 700; font-display: swap; src: url(../fonts/fredoka.woff2) format('woff2'); }</style>
+<style>
+:root {
+  /* A sunny wall with polka dots; the faces are the colourful part. */
+  --wall: #fff1dc;
+  --wall-dot: #fde3c2;
+  --ink: #3b2752;
+  --panel: #fffaf3;
+  --accent: #f08a24;
+  --accent-dark: #c4650f;
+  --chosen: #ffe7cc;
+  --font: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+  --r: 26px;
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: radial-gradient(circle at 22px 22px, var(--wall-dot) 6px, transparent 6.5px) 0 0 / 44px 44px, var(--wall);
+  font-family: var(--font); color: var(--ink);
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+
+#app {
+  position: fixed; inset: 0; touch-action: none;
+  display: grid; gap: 12px;
+  grid-template-columns: clamp(84px, 10vw, 124px) minmax(0, 1fr) clamp(236px, 28vw, 330px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top top" "shapes stage parts" "shapes tray parts";
+  padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+}
+.panel { background: var(--panel); border-radius: var(--r); box-shadow: 0 5px 0 rgba(59, 39, 82, 0.1), 0 10px 24px rgba(59, 39, 82, 0.1); }
+
+/* ---- header ---- */
+#top { grid-area: top; display: flex; align-items: center; gap: 10px; }
+#top h1 { flex: 1; text-align: center; font-size: clamp(24px, 4vw, 36px); font-weight: 700; color: var(--accent-dark); letter-spacing: 0.5px; text-shadow: 0 3px 0 #fff; }
+.round {
+  flex: none; height: 54px; min-width: 54px; border-radius: 27px; border: 0;
+  background: #fff; display: grid; place-items: center; text-decoration: none; color: var(--ink);
+  box-shadow: 0 4px 0 rgba(59, 39, 82, 0.18);
+}
+.round:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(59, 39, 82, 0.18); }
+.round svg { width: 30px; height: 30px; }
+#mute .off { display: none; }
+#mute.muted .on { display: none; }
+#mute.muted .off { display: block; }
+
+/* ---- the six shapes ---- */
+#shapes { grid-area: shapes; display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; }
+.shape { flex: 1 1 0; min-height: 0; min-width: 0; border: 4px solid transparent; border-radius: 20px; background: none; padding: 2px; }
+.shape canvas { width: 100%; height: 100%; display: block; }
+.shape[aria-pressed="true"] { border-color: var(--accent); background: var(--chosen); }
+.shape:active canvas { transform: scale(0.9); }
+
+/* ---- stage ---- */
+#stage-wrap {
+  grid-area: stage; position: relative; min-height: 0; overflow: hidden; border-radius: var(--r);
+  background: radial-gradient(120% 90% at 50% 80%, #fffdf8 0 40%, #ffe9cc 100%);
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.7);
+}
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hint {
+  position: absolute; top: 16px; left: 50%; z-index: 2; pointer-events: none;
+  background: #fff; border-radius: 999px; padding: 8px 20px; font-size: 22px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(59, 39, 82, 0.14);
+  opacity: 0; transform: translate(-50%, -10px) scale(0.9); transition: opacity 0.3s, transform 0.3s;
+}
+#hint.show { opacity: 1; transform: translate(-50%, 0); animation: nudge 2.4s ease-in-out 0.3s infinite; }
+@keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+/* ---- tray under the stage ---- */
+#tray { grid-area: tray; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 76px; }
+#restart {
+  flex: none; border: 0; background: #fff; border-radius: 20px; padding: 6px 10px; font-size: 15px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 rgba(59, 39, 82, 0.15);
+}
+#restart svg { width: 26px; height: 26px; }
+#restart:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(59, 39, 82, 0.15); }
+#line { flex: 1; min-width: 0; text-align: center; font-size: clamp(22px, 2.8vw, 30px); font-weight: 700; line-height: 1.1; }
+#line.wait { font-size: clamp(17px, 2vw, 21px); font-weight: 600; opacity: 0.75; }
+#line.pop { animation: pop 0.5s; }
+@keyframes pop { 30% { transform: scale(1.2); } }
+#done {
+  flex: none; border: 0; border-radius: 22px; padding: 10px 18px 10px 12px;
+  background: var(--accent); color: #fff; font-size: clamp(20px, 2.4vw, 26px); font-weight: 700;
+  display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 0 var(--accent-dark);
+}
+#done svg { width: 40px; height: 40px; }
+#done:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--accent-dark); }
+
+/* ---- face parts: four tabs, then the choices for the open tab ---- */
+#parts { grid-area: parts; padding: 10px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+#tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: none; }
+.tab {
+  border: 0; border-radius: 16px; background: #fff; padding: 5px 4px 4px; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 600;
+  box-shadow: 0 3px 0 rgba(59, 39, 82, 0.14);
+}
+.tab canvas { width: 100%; aspect-ratio: 1; border-radius: 12px; display: block; }
+.tab[aria-selected="true"] { background: var(--accent); color: #fff; box-shadow: 0 3px 0 var(--accent-dark); }
+.tab:active { transform: translateY(2px); }
+#opts {
+  flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; padding: 2px 2px 6px;
+  grid-auto-rows: max-content; /* rows as tall as the square buttons, so a short panel scrolls instead of squashing them */
+}
+.opt { aspect-ratio: 1; border: 4px solid transparent; border-radius: 20px; background: #fff; padding: 0; box-shadow: 0 3px 0 rgba(59, 39, 82, 0.14); }
+.opt canvas { width: 100%; height: auto; aspect-ratio: 1; display: block; border-radius: 14px; }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 3px 0 var(--accent-dark); }
+.opt:active { transform: scale(0.94); }
+
+/* while the face is being finished, nothing else can be pressed */
+.busy #shapes, .busy #parts, .busy #tray, .busy #top .round { pointer-events: none; }
+.busy #shapes, .busy #parts, .busy #tray { opacity: 0.55; transition: opacity 0.3s; }
+
+/* ---- the sticker sheet ---- */
+#sheet {
+  position: fixed; inset: 0; z-index: 20; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+  background: radial-gradient(circle at 22px 22px, var(--wall-dot) 6px, transparent 6.5px) 0 0 / 44px 44px, var(--wall);
+  padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  animation: rise 0.35s ease-out;
+}
+#sheet[hidden] { display: none; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+.sheet-top { display: flex; align-items: center; gap: 12px; max-width: 1100px; margin: 0 auto 18px; }
+.sheet-top h2 { flex: 1; text-align: center; font-size: clamp(26px, 5vw, 44px); font-weight: 700; color: var(--accent-dark); text-shadow: 0 3px 0 #fff; }
+#new {
+  border: 0; border-radius: 24px; padding: 12px 22px; background: var(--accent); color: #fff; font-size: 24px; font-weight: 700;
+  box-shadow: 0 6px 0 var(--accent-dark);
+}
+#new:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--accent-dark); }
+@media (max-width: 560px) {
+  .sheet-top { flex-wrap: wrap; justify-content: space-between; }
+  .sheet-top h2 { order: 3; flex-basis: 100%; }
+  #new { font-size: 20px; padding: 10px 18px; }
+}
+/* a glossy sheet of die-cut stickers */
+#grid {
+  max-width: 1100px; margin: 0 auto; padding: 16px; border-radius: 30px;
+  background: radial-gradient(circle, #eef0fa 1.6px, transparent 2px) 0 0 / 20px 20px, #fff;
+  box-shadow: 0 6px 0 rgba(59, 39, 82, 0.12), 0 14px 30px rgba(59, 39, 82, 0.12);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px;
+}
+.sticker { position: relative; border: 0; background: none; padding: 0; aspect-ratio: 1; }
+.sticker canvas { width: 100%; height: 100%; display: block; }
+.sticker.new canvas { animation: popin 0.7s cubic-bezier(.3, 1.6, .5, 1); }
+.sticker.new::before { content: ''; position: absolute; inset: 4%; background: radial-gradient(closest-side, rgba(255, 220, 120, 0.85), transparent); z-index: 0; }
+.sticker canvas { position: relative; z-index: 1; }
+@keyframes popin { from { transform: scale(0) rotate(-20deg); } }
+
+/* ---- leave? ---- */
+.dialog { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(59, 39, 82, 0.35); }
+.dialog[hidden] { display: none; }
+.card { background: #fff; border-radius: 30px; padding: 26px 30px; text-align: center; box-shadow: 0 10px 0 rgba(59, 39, 82, 0.2); animation: popin 0.35s cubic-bezier(.3, 1.4, .5, 1); }
+.card p { font-size: 30px; font-weight: 700; margin-bottom: 20px; }
+.card .row { display: flex; gap: 16px; justify-content: center; }
+.card button { border: 0; border-radius: 22px; padding: 12px 26px; font-size: 24px; font-weight: 700; }
+/* yes and no as a tick and a cross, for players who can't read yet */
+.card .yn { display: flex; align-items: center; gap: 8px; color: #fff; padding: 10px 24px 10px 16px; }
+.card .yn svg { width: 40px; height: 40px; }
+#stay { background: #e2605a; box-shadow: 0 5px 0 #a83a35; }
+#go { background: #4caf6a; box-shadow: 0 5px 0 #2f7d47; }
+.card .yn:active { transform: translateY(4px); box-shadow: none; }
+
+/* ---- tall screens: stack everything ---- */
+@media (orientation: portrait) {
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "top" "shapes" "stage" "tray" "parts";
+  }
+  #shapes { flex-direction: row; height: clamp(76px, 9vh, 112px); padding: 4px 8px; }
+  #parts { max-height: 38vh; }
+  #tabs { grid-template-columns: repeat(4, minmax(0, 92px)); justify-content: center; }
+  #opts { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #top h1 { font-size: 22px; }
+  #parts { max-height: 42vh; }
+  #opts { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+  .tab { font-size: 12px; }
+  /* short tabs: the part's picture is cropped to a strip */
+  .tab canvas { aspect-ratio: 1.7; object-fit: cover; }
+  #done { font-size: 18px; padding: 8px 12px 8px 8px; gap: 4px; }
+  #done svg { width: 30px; height: 30px; }
+  #line { font-size: 19px; }
+  #tray { gap: 8px; padding: 8px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #app { gap: 8px; }
+  .round { height: 46px; min-width: 46px; }
+  #tray { min-height: 64px; padding: 6px 10px; }
+  #done svg { width: 32px; height: 32px; }
+  .tab { font-size: 12px; }
+  #opts { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hint.show { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <a id="home" class="round" href="../" aria-label="Back to the games" data-da-label="Tilbage til spillene">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h1>Feelings</h1>
+    <button id="mute" class="round" aria-label="Sound on or off" data-da-label="Lyd til eller fra">
+      <svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 11q3 5 0 10M24.5 8q5.5 8 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="m21 12 7 8m0-8-7 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div id="shapes" class="panel" role="group" aria-label="Who is it?" data-da-label="Hvem er det?"></div>
+
+  <div id="stage-wrap">
+    <canvas id="stage" aria-label="Your face. Tap it to poke it." data-da-label="Dit ansigt. Tryk på det for at prikke til det."></canvas>
+    <div id="hint" aria-live="polite"></div>
+  </div>
+
+  <div id="tray" class="panel">
+    <button id="restart" aria-label="Start over" data-da-label="Start forfra">
+      <svg viewBox="0 0 32 32"><path d="M8 11a10 10 0 1 1-1.5 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 5v8h8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-da="Start forfra">Start over</span>
+    </button>
+    <div id="line" class="wait" aria-live="polite" data-da="Lav et ansigt!">Make a face!</div>
+    <button id="done">
+      <svg viewBox="0 0 40 40"><path d="M20 4l4.6 9.6 10.4 1.4-7.6 7.3 1.9 10.4L20 27.7l-9.3 5 1.9-10.4L5 15l10.4-1.4z" fill="#fff3b0" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M14.5 19.5l4 4 7-8" fill="none" stroke="#c4650f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-da="Færdig!">Finished!</span>
+    </button>
+  </div>
+
+  <div id="parts" class="panel">
+    <div id="tabs" role="tablist" aria-label="Face parts" data-da-label="Ansigtets dele"></div>
+    <div id="opts" role="group"></div>
+  </div>
+</div>
+
+<section id="sheet" hidden aria-label="My stickers" data-da-label="Mine klistermærker">
+  <div class="sheet-top">
+    <a id="sheet-home" class="round" href="../" aria-label="Back to the games" data-da-label="Tilbage til spillene">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h2 data-da="Mine klistermærker">My stickers</h2>
+    <button id="new" data-da="Lav et nyt">Make a new one</button>
+  </div>
+  <div id="grid"></div>
+</section>
+
+<div id="leave" class="dialog" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-q">
+    <p id="leave-q" data-da="Vil du forlade dit ansigt?">Leave your face?</p>
+    <div class="row">
+      <button id="stay" class="yn" aria-label="No, keep my face" data-da-label="Nej, behold mit ansigt"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l14 14M23 9 9 23" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg><span data-da="Nej">No</span></button>
+      <button id="go" class="yn" aria-label="Yes, leave" data-da-label="Ja, forlad det"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-da="Ja">Yes</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= language =================
+   One setting for the whole site, picked with the flags on the menu and saved on this device.
+   Without it, a device set to Danish starts in Danish. Words written in the page carry
+   their Danish in data-da (text) and data-da-label (aria-label). Game names stay in English. */
+const LANG = (() => {
+  try { const l = localStorage.getItem('pc-lang'); if (l === 'en' || l === 'da') return l; } catch (e) { /* storage unavailable */ }
+  return /^da\b/i.test(navigator.language || '') ? 'da' : 'en';
+})();
+const DA = LANG === 'da';
+document.documentElement.lang = LANG;
+if (DA) {
+  for (const el of document.querySelectorAll('[data-da]')) el.textContent = el.dataset.da;
+  for (const el of document.querySelectorAll('[data-da-label]')) el.setAttribute('aria-label', el.dataset.daLabel);
+}
+const TAU = Math.PI * 2, INK = '#3b2752', LW = 0.035;
+let g = null, T = 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => 1 - (1 - t) ** 3;
+
+/* ================= drawing helpers (shape units: about 2 across) ================= */
+function shape(fill, path, lw = LW) {
+  g.beginPath(); path(); g.fillStyle = fill; g.fill();
+  g.lineWidth = lw; g.strokeStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+}
+// several paths drawn as one outlined body: outlines first, then all the fills on top
+function union(fill, paths, lw = LW) {
+  g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = lw * 2;
+  for (const p of paths) { g.beginPath(); p(); g.stroke(); }
+  g.fillStyle = fill;
+  for (const p of paths) { g.beginPath(); p(); g.fill(); }
+}
+function stroke(col, w, path) { g.beginPath(); path(); g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+function shine(x, y, rx, ry, rot = -0.6, a = 0.5) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); }
+function starPath(x, y, ro, ri, n = 5, rot = -Math.PI / 2) {
+  for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? ri : ro; i ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  g.closePath();
+}
+function twinkle(x, y, s, col = '#fff') {
+  if (s <= 0.002) return;
+  g.fillStyle = col; g.beginPath();
+  g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s);
+  g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fill();
+}
+const drop = (x, y, s) => { g.moveTo(x, y - s); g.bezierCurveTo(x + s * 0.9, y + s * 0.2, x + s * 0.6, y + s, x, y + s); g.bezierCurveTo(x - s * 0.6, y + s, x - s * 0.9, y + s * 0.2, x, y - s); };
+
+/* ================= face parts (face units: the face is about 2 across) ================= */
+const FW = 0.085;   // feature line width
+const EYE_X = 0.38, EYE_Y = -0.05, BROW_Y = -0.45, MOUTH_Y = 0.4;
+const BROWS = {
+  none() {},
+  relaxed() { for (const s of [-1, 1]) stroke(INK, FW, () => { g.moveTo(s * 0.52, -0.4); g.quadraticCurveTo(s * 0.38, -0.5, s * 0.24, -0.43); }); },
+  sad()     { for (const s of [-1, 1]) stroke(INK, FW, () => { g.moveTo(s * 0.55, -0.36); g.quadraticCurveTo(s * 0.4, -0.38, s * 0.22, -0.52); }); },
+  angry()   { for (const s of [-1, 1]) stroke(INK, FW * 1.2, () => { g.moveTo(s * 0.56, -0.54); g.lineTo(s * 0.2, -0.36); }); },
+  high()    { for (const s of [-1, 1]) stroke(INK, FW, () => { g.moveTo(s * 0.56, -0.5); g.quadraticCurveTo(s * 0.38, -0.7, s * 0.2, -0.54); }); },
+};
+function eyeDot(x, y, k = 1) {
+  g.fillStyle = INK; g.beginPath(); g.ellipse(x, y, 0.11 * k, 0.15 * k, 0, 0, TAU); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 0.035 * k, y - 0.055 * k, 0.04 * k, 0, TAU); g.fill();
+}
+function eyeWide(x, y, px = 0, py = 0) {
+  g.beginPath(); g.ellipse(x, y, 0.19, 0.23, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 0.055; g.strokeStyle = INK; g.stroke();
+  eyeDot(x + px, y + py + 0.02, 0.78);
+}
+const EYES = {
+  dot(o)     { for (const s of [-1, 1]) if (!(o.blink > 0.5)) eyeDot(s * EYE_X, EYE_Y); else stroke(INK, FW, () => { g.moveTo(s * EYE_X - 0.12, EYE_Y); g.lineTo(s * EYE_X + 0.12, EYE_Y); }); },
+  happy()    { for (const s of [-1, 1]) stroke(INK, FW, () => { g.moveTo(s * EYE_X - 0.15, EYE_Y + 0.06); g.quadraticCurveTo(s * EYE_X, EYE_Y - 0.2, s * EYE_X + 0.15, EYE_Y + 0.06); }); },
+  wide(o)    { for (const s of [-1, 1]) eyeWide(s * EYE_X, EYE_Y - 0.02, 0, o.look || 0); },
+  closed()   { for (const s of [-1, 1]) stroke(INK, FW, () => { g.moveTo(s * EYE_X - 0.15, EYE_Y); g.quadraticCurveTo(s * EYE_X, EYE_Y + 0.13, s * EYE_X + 0.15, EYE_Y); }); },
+  star(o)    { for (const s of [-1, 1]) { const k = 1 + 0.15 * (o.pulse || 0); shape('#ffd84a', () => starPath(s * EYE_X, EYE_Y, 0.22 * k, 0.1 * k), 0.05); } },
+  squeeze()  { for (const s of [-1, 1]) stroke(INK, FW, () => { g.moveTo(s * EYE_X - s * 0.14, EYE_Y - 0.13); g.lineTo(s * EYE_X + s * 0.1, EYE_Y); g.lineTo(s * EYE_X - s * 0.14, EYE_Y + 0.13); }); },
+  wink()     { eyeDot(-EYE_X, EYE_Y); stroke(INK, FW, () => { g.moveTo(EYE_X - 0.15, EYE_Y + 0.06); g.quadraticCurveTo(EYE_X, EYE_Y - 0.2, EYE_X + 0.15, EYE_Y + 0.06); }); },
+  side()     { for (const s of [-1, 1]) eyeWide(s * EYE_X, EYE_Y, 0.08, 0.05); },
+};
+const MOUTH_RED = '#8a2f45', TONGUE = '#ff7d97';
+const MOUTHS = {
+  flat()    { stroke(INK, FW, () => { g.moveTo(-0.17, MOUTH_Y); g.lineTo(0.17, MOUTH_Y); }); },
+  smile()   { stroke(INK, FW, () => { g.moveTo(-0.27, MOUTH_Y - 0.08); g.quadraticCurveTo(0, MOUTH_Y + 0.2, 0.27, MOUTH_Y - 0.08); }); },
+  grin(o)   {
+    const k = 1 + 0.12 * (o.open || 0);
+    const p = () => { g.moveTo(-0.34, MOUTH_Y - 0.1); g.lineTo(0.34, MOUTH_Y - 0.1); g.quadraticCurveTo(0.32, MOUTH_Y + 0.34 * k, 0, MOUTH_Y + 0.34 * k); g.quadraticCurveTo(-0.32, MOUTH_Y + 0.34 * k, -0.34, MOUTH_Y - 0.1); g.closePath(); };
+    shape(MOUTH_RED, p, 0.055);
+    g.save(); g.beginPath(); p(); g.clip(); g.fillStyle = TONGUE; g.beginPath(); g.ellipse(0, MOUTH_Y + 0.3 * k, 0.2, 0.13, 0, 0, TAU); g.fill(); g.restore();
+  },
+  frown()   { stroke(INK, FW, () => { g.moveTo(-0.25, MOUTH_Y + 0.1); g.quadraticCurveTo(0, MOUTH_Y - 0.14, 0.25, MOUTH_Y + 0.1); }); },
+  o(o)      { const k = 1 + 0.25 * (o.open || 0); shape(MOUTH_RED, () => g.ellipse(0, MOUTH_Y + 0.04, 0.12 * k, 0.16 * k, 0, 0, TAU), 0.055); },
+  wobbly()  { stroke(INK, FW, () => { g.moveTo(-0.3, MOUTH_Y + 0.02); for (let i = 1; i <= 4; i++) g.quadraticCurveTo(-0.3 + (i - 0.5) * 0.15, MOUTH_Y + (i % 2 ? -0.08 : 0.1), -0.3 + i * 0.15, MOUTH_Y + 0.02); }); },
+  scared()  { // an open, wobbly-edged mouth with teeth showing
+    const p = () => { g.moveTo(-0.3, MOUTH_Y - 0.06); for (let i = 1; i <= 4; i++) g.quadraticCurveTo(-0.3 + (i - 0.5) * 0.15, MOUTH_Y + (i % 2 ? -0.13 : 0.0), -0.3 + i * 0.15, MOUTH_Y - 0.06); g.quadraticCurveTo(0.3, MOUTH_Y + 0.22, 0, MOUTH_Y + 0.22); g.quadraticCurveTo(-0.3, MOUTH_Y + 0.22, -0.3, MOUTH_Y - 0.06); g.closePath(); };
+    shape(MOUTH_RED, p, 0.055);
+    g.save(); g.beginPath(); p(); g.clip(); g.fillStyle = '#fff'; g.fillRect(-0.32, MOUTH_Y - 0.16, 0.64, 0.12); g.restore();
+    g.beginPath(); p(); g.lineWidth = 0.055; g.strokeStyle = INK; g.stroke();
+  },
+  teeth()   {
+    shape('#fff', () => g.roundRect(-0.3, MOUTH_Y - 0.08, 0.6, 0.2, 0.08), 0.055);
+    g.lineWidth = 0.035; g.strokeStyle = INK; g.beginPath(); g.moveTo(-0.28, MOUTH_Y + 0.02); g.lineTo(0.28, MOUTH_Y + 0.02);
+    for (const x of [-0.15, 0, 0.15]) { g.moveTo(x, MOUTH_Y - 0.07); g.lineTo(x, MOUTH_Y + 0.11); } g.stroke();
+  },
+  bleh(o)   { // a wavy mouth with the tongue hanging out
+    const w = o.wag || 0;
+    shape(TONGUE, () => { g.moveTo(-0.11, MOUTH_Y); g.lineTo(-0.11, MOUTH_Y + 0.14); g.quadraticCurveTo(-0.1 + w * 0.05, MOUTH_Y + 0.32, 0.02 + w * 0.05, MOUTH_Y + 0.31); g.quadraticCurveTo(0.13 + w * 0.05, MOUTH_Y + 0.3, 0.11, MOUTH_Y + 0.12); g.lineTo(0.11, MOUTH_Y); g.closePath(); }, 0.05);
+    stroke('rgba(59,39,82,0.5)', 0.03, () => { g.moveTo(0, MOUTH_Y + 0.06); g.lineTo(0.01 + w * 0.03, MOUTH_Y + 0.2); });
+    MOUTHS.wobbly();
+  },
+  silly(o)  { // a smile with the tongue poking out of one side
+    const w = o.wag || 0;
+    shape(TONGUE, () => { g.moveTo(0.04, MOUTH_Y + 0.08); g.quadraticCurveTo(0.08 + w * 0.04, MOUTH_Y + 0.36, 0.22 + w * 0.04, MOUTH_Y + 0.3); g.quadraticCurveTo(0.3, MOUTH_Y + 0.2, 0.22, MOUTH_Y + 0.02); g.closePath(); }, 0.05);
+    MOUTHS.smile();
+  },
+  smug()    { stroke(INK, FW, () => { g.moveTo(-0.16, MOUTH_Y); g.quadraticCurveTo(0.02, MOUTH_Y + 0.12, 0.24, MOUTH_Y - 0.08); }); },
+  small(o)  { const k = 1 + 0.6 * (o.open || 0); shape(MOUTH_RED, () => g.ellipse(0, MOUTH_Y + 0.02, 0.07 * k, 0.08 * k, 0, 0, TAU), 0.05); },
+  shysmile(){ stroke(INK, FW, () => { g.moveTo(-0.26, MOUTH_Y); for (let i = 1; i <= 4; i++) g.quadraticCurveTo(-0.26 + (i - 0.5) * 0.13, MOUTH_Y + (i % 2 ? 0.08 : -0.03) + 0.03 * Math.sin(i * 1.3), -0.26 + i * 0.13, MOUTH_Y + (i === 4 ? -0.06 : 0)); }); },
+};
+// extras live around the face; a is how strong the animation makes them right now
+const EXTRAS = {
+  tears(o)    { const y = (o.tearY || 0); for (const s of [-1, 1]) shape('#7fd0ff', () => drop(s * (EYE_X + 0.05), EYE_Y + 0.26 + y, 0.09), 0.04); },
+  sweat(o)    { shape('#7fd0ff', () => drop(0.78, -0.62 + (o.sweatY || 0), 0.12), 0.04); shine(0.75, -0.6 + (o.sweatY || 0), 0.025, 0.04, 0, 0.8); },
+  blush(o)    { const a = 0.55 + 0.35 * (o.blush || 0); g.fillStyle = `rgba(255,90,120,${a})`; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 0.62, 0.22, 0.2, 0.12, 0, 0, TAU); g.fill(); }
+                stroke('rgba(200,40,80,0.7)', 0.03, () => { for (const s of [-1, 1]) for (const d of [-0.08, 0, 0.08]) { g.moveTo(s * 0.62 + d - 0.03, 0.27); g.lineTo(s * 0.62 + d + 0.03, 0.17); } }); },
+  steam(o)    { const p = o.steam || 0; for (const s of [-1, 1]) { g.globalAlpha = 0.9 - 0.5 * p; union('#fff', [() => g.arc(s * (0.98 + 0.12 * p), -0.92 - 0.3 * p, 0.19 + 0.06 * p, 0, TAU), () => g.arc(s * (1.16 + 0.12 * p), -1.08 - 0.3 * p, 0.15 + 0.05 * p, 0, TAU), () => g.arc(s * (0.86 + 0.12 * p), -1.14 - 0.3 * p, 0.13, 0, TAU)], 0.035); g.globalAlpha = 1; } },
+  zzz(o)      { const p = o.zzz || 0; g.fillStyle = INK; g.font = '700 1px Fredoka, sans-serif'; g.textAlign = 'center';
+                [[0.95, -0.9, 0.55], [1.3, -1.25, 0.44], [1.6, -1.6, 0.34]].forEach(([x, y, s], i) => { g.globalAlpha = clamp(1 - Math.abs(((p + i * 0.33) % 1) - 0.5) * 1.2, 0.35, 1); g.save(); g.translate(x, y - p * 0.1); g.scale(s, s); g.fillText('z', 0, 0); g.restore(); }); g.globalAlpha = 1; },
+  sparkles(o) { const p = o.spark || 0; [[-1.08, -0.78, 0.24], [1.08, -0.84, 0.3], [1.14, 0.45, 0.2], [-1.14, 0.38, 0.18]].forEach(([x, y, s], i) => twinkle(x * (1 + 0.15 * p), y * (1 + 0.15 * p), s * (0.75 + 0.35 * Math.sin(T * 5 + i) + 0.4 * p), i % 2 ? '#ffd84a' : '#ff8fc1')); },
+  question(o) { g.fillStyle = INK; g.font = '700 1px Fredoka, sans-serif'; g.textAlign = 'center'; g.save(); g.translate(1.0, -0.85); g.rotate(0.2 * Math.sin(T * 3)); g.scale(0.55, 0.55); g.fillText('?', 0, 0); g.restore(); },
+};
+
+/* ================= the feelings: the face that shows each one most clearly ================= */
+const FEELINGS = {
+  start:       { brows: 'none',    eyes: 'dot',     mouth: 'flat',     extras: [] },
+  happy:       { brows: 'relaxed', eyes: 'happy',   mouth: 'grin',     extras: [] },
+  excited:     { brows: 'high',    eyes: 'star',    mouth: 'grin',     extras: ['sparkles'] },
+  proud:       { brows: 'relaxed', eyes: 'happy',   mouth: 'smug',     extras: [] },
+  sad:         { brows: 'sad',     eyes: 'dot',     mouth: 'frown',    extras: ['tears'] },
+  worried:     { brows: 'sad',     eyes: 'dot',     mouth: 'wobbly',   extras: ['sweat'] },
+  scared:      { brows: 'sad',     eyes: 'wide',    mouth: 'scared',   extras: ['sweat'] },
+  surprised:   { brows: 'high',    eyes: 'wide',    mouth: 'o',        extras: [] },
+  angry:       { brows: 'angry',   eyes: 'dot',     mouth: 'teeth',    extras: ['steam'] },
+  yucky:       { brows: 'angry',   eyes: 'squeeze', mouth: 'bleh',     extras: [] },
+  sleepy:      { brows: 'none',    eyes: 'closed',  mouth: 'small',    extras: ['zzz'] },
+  silly:       { brows: 'high',    eyes: 'wink',    mouth: 'silly',    extras: [] },
+  embarrassed: { brows: 'sad',     eyes: 'side',    mouth: 'shysmile', extras: ['blush'] },
+  mixed:       { brows: 'angry',   eyes: 'dot',     mouth: 'grin',     extras: [] },   // one example of parts that don't add up
+};
+
+/* ================= poke animations =================
+   p goes 0 → 1 over the poke. Returns how the body moves, and values the parts and extras use. */
+const POKE_LEN = { sleepy: 2.4, sad: 2.2, proud: 1.8, embarrassed: 2.0, worried: 1.8 };
+function poke(feel, p) {
+  const out = { dx: 0, dy: 0, sx: 1, sy: 1, rot: 0, face: {} }, f = out.face;
+  const fade = 1 - p, s = Math.sin;
+  switch (feel) {
+    case 'happy':   out.dy = -Math.abs(s(p * Math.PI * 3)) * 0.25 * fade; out.sy = 1 + 0.06 * s(p * Math.PI * 6) * fade; out.sx = 2 - out.sy; break;
+    case 'excited': out.dy = -Math.abs(s(p * Math.PI * 5)) * 0.3 * fade; out.rot = 0.12 * s(p * Math.PI * 10) * fade; f.pulse = s(p * Math.PI * 8) * fade; f.spark = fade; f.open = fade; break;
+    case 'proud':   { const k = s(Math.min(1, p * 1.6) * Math.PI / 2) * (p < 0.75 ? 1 : (1 - p) / 0.25); out.sy = 1 + 0.12 * k; out.sx = 1 - 0.04 * k; out.rot = -0.08 * k; out.dy = -0.08 * k; f.spark = k; break; }
+    case 'sad':     { const k = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1; out.sy = 1 - 0.1 * k; out.sx = 1 + 0.05 * k; out.dy = 0.06 * k; f.tearY = (p * 3 % 1) * 0.35; break; }
+    case 'worried': out.dx = 0.06 * s(p * Math.PI * 6) * fade; out.rot = 0.04 * s(p * Math.PI * 6) * fade; f.sweatY = p * 0.25; break;
+    case 'scared':  out.dx = 0.03 * s(p * 90) * fade; out.sx = out.sy = 1 - 0.08 * s(Math.min(1, p * 3) * Math.PI / 2) * fade; f.look = 0.04 * s(p * 40); break;
+    case 'surprised': { const k = p < 0.15 ? p / 0.15 : Math.max(0, 1 - (p - 0.15) / 0.6); out.dy = -0.35 * k; out.sy = 1 + 0.12 * k; out.sx = 1 - 0.06 * k; f.open = k; break; }
+    case 'angry':   out.dx = 0.07 * s(p * 70) * fade; out.sy = 1 + 0.04 * s(p * 35) * fade; f.steam = (p * 2) % 1; f.flush = fade; break;
+    case 'yucky':   out.rot = -0.12 * s(Math.min(1, p * 4) * Math.PI / 2) * fade + 0.03 * s(p * 60) * fade; out.dx = 0.05 * fade * (p < 0.25 ? p * 4 : 1); f.wag = s(p * 30) * fade; break;
+    case 'sleepy':  { const k = s(p * Math.PI); out.rot = 0.18 * k; out.dy = 0.05 * k; out.sy = 1 - 0.04 * s(p * Math.PI * 2) ** 2; f.zzz = p * 2; f.open = 0.5 + 0.5 * s(p * Math.PI * 2); break; }
+    case 'silly':   out.rot = 0.22 * s(p * Math.PI * 4) * fade; out.dx = 0.06 * s(p * Math.PI * 4) * fade; f.wag = s(p * 25) * fade; break;
+    case 'embarrassed': { const k = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1; out.sx = out.sy = 1 - 0.1 * k; out.dx = 0.1 * k; out.rot = 0.08 * k; f.blush = k; break; }
+    case 'mixed':   out.rot = 0.16 * s(p * Math.PI * 3) * fade; f.question = fade; break;
+    default:        out.sy = 1 - 0.08 * s(p * Math.PI) ; out.sx = 1 + 0.06 * s(p * Math.PI);
+  }
+  return out;
+}
+
+/* ================= the shapes =================
+   Each draws its body (bottom at y = 1) and says where its face goes: centre, size, and anything
+   the face needs (a nose to draw, the mouth moved down below it). */
+const SHAPES = {
+  face: {
+    name: 'Yellow face', nameDa: 'Gult ansigt', col: '#ffd23f',
+    body(o) { shape(o.flush ? mixHex('#ffd23f', '#ff7a5c', o.flush * 0.6) : '#ffd23f', () => g.arc(0, 0.02, 0.98, 0, TAU)); shine(-0.45, -0.55, 0.28, 0.12, -0.6, 0.55); },
+    face: { x: 0, y: 0.05, s: 0.78 },
+  },
+  poop: {
+    name: 'Poop', nameDa: 'Bæ', col: '#a0643a',
+    body(o) {
+      const col = o.flush ? mixHex('#a0643a', '#c0402a', o.flush * 0.5) : '#a0643a';
+      union(col, [() => g.ellipse(0, 0.58, 1.0, 0.42, 0, 0, TAU), () => g.ellipse(0, 0.1, 0.8, 0.38, 0, 0, TAU), () => g.ellipse(0, -0.33, 0.56, 0.3, 0, 0, TAU),
+        () => { g.moveTo(-0.25, -0.5); g.quadraticCurveTo(0.05, -0.95, 0.3, -0.92); g.quadraticCurveTo(0.12, -0.75, 0.3, -0.5); g.closePath(); }]);
+      // creases only at the sides, so they never cross the face
+      stroke('rgba(59,39,82,0.55)', 0.035, () => { for (const s of [-1, 1]) { g.moveTo(s * 0.98, 0.42); g.quadraticCurveTo(s * 0.86, 0.3, s * 0.7, 0.3); g.moveTo(s * 0.76, -0.05); g.quadraticCurveTo(s * 0.62, -0.15, s * 0.46, -0.16); } });
+      shine(-0.3, -0.42, 0.16, 0.06, -0.3, 0.45); shine(-0.55, 0.0, 0.18, 0.06, -0.3, 0.35);
+    },
+    face: { x: 0, y: 0.34, s: 0.58 },
+  },
+  cat: {
+    name: 'Cat', nameDa: 'Kat', col: '#f4a259',
+    body(o) {
+      const col = o.flush ? mixHex('#f4a259', '#e8553a', o.flush * 0.5) : '#f4a259';
+      union(col, [() => g.ellipse(0, 0.12, 1.0, 0.86, 0, 0, TAU),
+        ...[-1, 1].map(s => () => { g.moveTo(s * 0.92, -0.2); g.quadraticCurveTo(s * 0.98, -0.92, s * 0.78, -0.98); g.quadraticCurveTo(s * 0.5, -0.82, s * 0.24, -0.62); g.closePath(); })]);
+      for (const s of [-1, 1]) shape('#ffb3c6', () => { g.moveTo(s * 0.8, -0.42); g.quadraticCurveTo(s * 0.82, -0.82, s * 0.74, -0.84); g.quadraticCurveTo(s * 0.56, -0.74, s * 0.42, -0.6); g.closePath(); }, 0.025);
+      stroke('#d9772f', 0.07, () => { for (const x of [-0.18, 0, 0.18]) { g.moveTo(x, -0.72); g.lineTo(x * 0.8, -0.5); } });
+      stroke(INK, 0.03, () => { for (const s of [-1, 1]) for (const d of [-0.07, 0.07]) { g.moveTo(s * 0.62, 0.46 + d); g.lineTo(s * 1.18, 0.4 + d * 2.4); } });
+      shine(-0.5, -0.32, 0.2, 0.08, -0.5, 0.45);
+    },
+    face: { x: 0, y: 0.1, s: 0.72, nose: 'cat', mouthDy: 0.1 },
+  },
+  ghost: {
+    name: 'Ghost', nameDa: 'Spøgelse', col: '#f7f4ff',
+    body(o) {
+      const col = o.flush ? mixHex('#f7f4ff', '#ffb0b0', o.flush * 0.6) : '#f7f4ff';
+      shape(col, () => {
+        g.moveTo(-0.85, 0.85); g.lineTo(-0.85, -0.1); g.bezierCurveTo(-0.85, -0.65, -0.45, -1.0, 0, -1.0); g.bezierCurveTo(0.45, -1.0, 0.85, -0.65, 0.85, -0.1); g.lineTo(0.85, 0.85);
+        const w = 0.04 * Math.sin(T * 4); for (let i = 0; i < 4; i++) { const x0 = 0.85 - i * 0.425; g.quadraticCurveTo(x0 - 0.21, 1.08 + (i % 2 ? w : -w), x0 - 0.425, 0.85); }
+        g.closePath();
+      });
+      for (const s of [-1, 1]) shape(col, () => g.ellipse(s * 0.92, 0.25, 0.16, 0.1, s * 0.6, 0, TAU), 0.03);
+      shine(-0.45, -0.55, 0.2, 0.08, -0.6, 0.8);
+    },
+    face: { x: 0, y: -0.12, s: 0.66 },
+  },
+  dumpling: {
+    name: 'Dumpling', nameDa: 'Dumpling', col: '#f5e7d1',
+    body(o) {
+      const col = o.flush ? mixHex('#f5e7d1', '#ffb08f', o.flush * 0.6) : '#f5e7d1';
+      shape(col, () => { g.moveTo(-1.02, 0.78); g.bezierCurveTo(-1.12, 0.02, -0.72, -0.5, 0, -0.52); g.bezierCurveTo(0.72, -0.5, 1.12, 0.02, 1.02, 0.78);
+        g.quadraticCurveTo(1.0, 0.98, 0.7, 0.98); g.lineTo(-0.7, 0.98); g.quadraticCurveTo(-1.0, 0.98, -1.02, 0.78); g.closePath(); });
+      // pleats twisting up into the knot
+      stroke('rgba(59,39,82,0.4)', 0.035, () => { for (const a of [-1, -0.55, -0.15, 0.25, 0.65]) { g.moveTo(a * 0.12, -0.5); g.quadraticCurveTo(a * 0.4 + 0.12, -0.42, a * 0.62 + 0.1, -0.16); } });
+      shape(col, () => { g.moveTo(-0.16, -0.48); g.quadraticCurveTo(-0.1, -0.68, 0.04, -0.7); g.quadraticCurveTo(0.18, -0.66, 0.16, -0.48); g.closePath(); }, 0.03);
+      stroke('rgba(59,39,82,0.4)', 0.025, () => { g.moveTo(-0.05, -0.66); g.quadraticCurveTo(0.02, -0.58, 0.06, -0.5); });
+      shine(-0.55, -0.15, 0.24, 0.09, -0.8, 0.65);
+    },
+    face: { x: 0, y: 0.36, s: 0.6 },
+  },
+  dog: {
+    name: 'Dog', nameDa: 'Hund', col: '#d9a066',
+    body(o) {
+      const col = o.flush ? mixHex('#d9a066', '#d9553a', o.flush * 0.5) : '#d9a066';
+      shape(col, () => g.ellipse(0, 0.1, 0.88, 0.84, 0, 0, TAU));
+      shape('#f6e2c6', () => g.ellipse(0, 0.52, 0.46, 0.32, 0, 0, TAU), 0.03);
+      g.fillStyle = '#b97a45'; g.beginPath(); g.ellipse(0.42, -0.4, 0.2, 0.15, 0.4, 0, TAU); g.fill();
+      shine(-0.3, -0.55, 0.18, 0.07, -0.4, 0.4);
+      // long floppy ears hanging over the sides of the head
+      for (const s of [-1, 1]) shape('#8a5634', () => { const sw = 0.06 * Math.sin(T * 2 + s); g.moveTo(s * 0.45, -0.66);
+        g.bezierCurveTo(s * 1.05, -0.78, s * (1.18 + sw), -0.1, s * (1.02 + sw), 0.32); g.quadraticCurveTo(s * (0.88 + sw), 0.46, s * (0.76 + sw), 0.28);
+        g.bezierCurveTo(s * 0.7, -0.05, s * 0.72, -0.4, s * 0.45, -0.66); g.closePath(); });
+    },
+    face: { x: 0, y: 0.08, s: 0.7, nose: 'dog', mouthDy: 0.12 },
+  },
+};
+function mixHex(a, b, t) { const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t))})`; }
+
+/* ================= drawing a whole emoji ================= */
+// parts: { brows, eyes, mouth, extras: [] }
+function drawFace(sh, P, f) {
+  const fc = SHAPES[sh].face;
+  g.save(); g.translate(fc.x, fc.y - (f.chin ? 0.08 : 0)); g.scale(fc.s, fc.s);
+  if (!P.extras.includes('blush')) { g.fillStyle = 'rgba(255,110,140,0.28)'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 0.62, 0.2, 0.17, 0.1, 0, 0, TAU); g.fill(); } }
+  for (const e of EXTRA_ORDER) if (P.extras.includes(e) && !ABOVE.has(e)) EXTRAS[e](f);
+  BROWS[P.brows](f);
+  EYES[P.eyes](f);
+  if (fc.nose === 'cat') shape('#ff8fa8', () => { g.moveTo(-0.1, 0.18); g.lineTo(0.1, 0.18); g.lineTo(0, 0.3); g.closePath(); }, 0.035);
+  if (fc.nose === 'dog') { shape(INK, () => g.ellipse(0, 0.22, 0.17, 0.12, 0, 0, TAU), 0.02); shine(-0.05, 0.18, 0.05, 0.025, 0, 0.6); }
+  g.save(); g.translate(0, fc.mouthDy || 0); MOUTHS[P.mouth](f); g.restore();
+  for (const e of EXTRA_ORDER) if (P.extras.includes(e) && ABOVE.has(e)) EXTRAS[e](f);
+  if (f.question) EXTRAS.question(f);
+  g.restore();
+}
+const EXTRA_ORDER = ['blush', 'tears', 'sweat', 'steam', 'zzz', 'sparkles'];
+const ABOVE = new Set(['steam', 'zzz', 'sparkles']);   // drawn over the face, not under the features
+const REST = () => ({ dx: 0, dy: 0, sx: 1, sy: 1, rot: 0, face: {} });
+/* One emoji centred on x, y; s is half its width in pixels. t is how far into a poke it is (or null).
+   o: { still (no bob or blink), ground (draw its shadow), blink, k (overall scale), squash } */
+function emoji(sh, P, feel, x, y, s, t, o = {}) {
+  const len = POKE_LEN[feel] || 1.4, p = t == null ? null : t / len;
+  const a = p != null && p < 1 ? poke(feel, p) : REST();
+  if (feel === 'proud') { a.rot -= 0.12; a.face.chin = 1; }   // chin up, even at rest
+  const bob = o.still ? 0 : 0.025 * Math.sin(T * 2 + x * 0.01) + (sh === 'ghost' ? 0.06 * Math.sin(T * 1.6 + x) : 0);
+  a.face.blink = o.blink ? 1 : 0;
+  if (P.extras.includes('steam') && a.face.steam == null) a.face.steam = o.still ? 0.3 : (T * 0.5) % 1;
+  if (P.extras.includes('zzz') && a.face.zzz == null) a.face.zzz = o.still ? 0.2 : T * 0.4;
+  if (P.extras.includes('sparkles') && o.still && a.face.spark == null) a.face.spark = 0.2;
+  const k = o.k ?? 1, q = o.squash || 0;
+  g.save(); g.translate(x + a.dx * s, y + (a.dy + bob) * s);
+  if (o.ground) { g.fillStyle = 'rgba(59,39,82,0.12)'; g.beginPath(); g.ellipse(-a.dx * s, (1.06 - a.dy - bob) * s, 0.7 * s * k * (1 - 0.3 * Math.min(1, -a.dy * 2)), 0.1 * s * k, 0, 0, TAU); g.fill(); }
+  g.scale(s * k, s * k); g.translate(0, 1); g.rotate(a.rot); g.scale(a.sx * (1 + q), a.sy * (1 - q)); g.translate(0, -1);
+  SHAPES[sh].body({ flush: a.face.flush });
+  drawFace(sh, P, a.face);
+  g.restore();
+}
+
+/* ================= which feeling a face shows =================
+   Every part votes for the feelings it hints at. The strongest wins, if it's strong enough.
+   A face with strong happy clues and strong unhappy clues (angry eyebrows and a big grin),
+   or sleepy and wide awake at once, is "mixed up". "Silly" only gets votes from silly parts,
+   so it never stands in for "the game can't tell". */
+const VOTES = {
+  brows: { none: {}, relaxed: { happy: 1, proud: 0.75 }, sad: { sad: 1.5, worried: 1, scared: 0.5, embarrassed: 0.75 },
+           angry: { angry: 2, yucky: 1 }, high: { surprised: 1.5, excited: 1, silly: 0.5 } },
+  eyes:  { dot: {}, happy: { happy: 2, proud: 1.75, excited: 0.5 }, wide: { surprised: 2, scared: 1.5 }, closed: { sleepy: 2, proud: 0.5 },
+           star: { excited: 3 }, squeeze: { yucky: 1.5, happy: 0.5 }, wink: { silly: 3 }, side: { embarrassed: 2, worried: 1 } },
+  mouth: { flat: {}, smile: { happy: 2, proud: 1 }, grin: { happy: 2, excited: 1.5 }, frown: { sad: 2, angry: 1, worried: 0.5 },
+           o: { surprised: 2, scared: 0.5 }, wobbly: { worried: 2, scared: 1, embarrassed: 0.5 }, scared: { scared: 3 }, teeth: { angry: 3 },
+           bleh: { yucky: 3 }, silly: { silly: 3 }, smug: { proud: 3 }, small: { sleepy: 1, surprised: 1 }, shysmile: { embarrassed: 3 } },
+  extras: { tears: { sad: 2 }, sweat: { worried: 1.5, scared: 1.25, embarrassed: 0.5 }, blush: { embarrassed: 1.5, happy: 0.5 },
+            steam: { angry: 2 }, zzz: { sleepy: 3 }, sparkles: { excited: 2, proud: 1 } },
+};
+const POSITIVE = ['happy', 'excited', 'proud', 'silly'];
+const NEGATIVE = ['sad', 'worried', 'scared', 'angry', 'yucky', 'embarrassed'];
+const AWAKE = ['excited', 'surprised', 'scared', 'angry'];
+const ENOUGH = 1.5;   // weaker hints than this leave the face quiet
+function feelScores(P) {
+  const sc = {};
+  const add = v => { for (const k in v) sc[k] = (sc[k] || 0) + v[k]; };
+  add(VOTES.brows[P.brows]); add(VOTES.eyes[P.eyes]); add(VOTES.mouth[P.mouth]);
+  for (const e of P.extras) add(VOTES.extras[e]);
+  return sc;
+}
+// last: the votes of the part changed last, which breaks ties
+function classify(P, last) {
+  const sc = feelScores(P);
+  const top = list => Math.max(0, ...list.map(k => sc[k] || 0));
+  const clash = (a, b) => Math.min(a, b) >= 2 && Math.min(a, b) >= 0.6 * Math.max(a, b);
+  if (clash(top(POSITIVE), top(NEGATIVE)) || clash(sc.sleepy || 0, top(AWAKE))) return 'mixed';
+  let best = null, bestV = 0;
+  for (const k in sc) { const v = sc[k] + (last && last[k] ? 0.01 * last[k] : 0); if (v > bestV) { best = k; bestV = v; } }
+  return bestV >= ENOUGH ? best : null;
+}
+const WORD = { mixed: 'mixed up' };
+// the whole line in Danish: "Jeg er ..." fits most feelings, but not all
+// ("ked af det" for sad, "ad" for yucky), so each feeling carries its own line
+const FEEL_DA = {
+  happy: 'Jeg er glad!', excited: 'Jeg er spændt!', proud: 'Jeg er stolt!',
+  sad: 'Jeg er ked af det!', worried: 'Jeg er bekymret!', scared: 'Jeg er bange!',
+  surprised: 'Jeg er overrasket!', angry: 'Jeg er sur!', yucky: 'Ad! Det er ulækkert!',
+  sleepy: 'Jeg er søvnig!', silly: 'Jeg er fjollet!', embarrassed: 'Jeg er flov!',
+  mixed: 'Mine følelser er blandet sammen!',
+};
+const feelLine = f => DA ? FEEL_DA[f] : `I feel ${WORD[f] || f}!`;
+const START = () => ({ brows: 'none', eyes: 'dot', mouth: 'flat', extras: [] });
+
+/* ================= the choices ================= */
+const GROUPS = [
+  { id: 'brows', title: 'Eyebrows', titleDa: 'Øjenbryn', opts: [['none', 'No eyebrows', 'Ingen øjenbryn'], ['relaxed', 'Soft eyebrows', 'Bløde øjenbryn'], ['high', 'Eyebrows up high', 'Øjenbryn højt oppe'], ['sad', 'Eyebrows up in the middle', 'Øjenbryn oppe i midten'], ['angry', 'Eyebrows down in the middle', 'Øjenbryn nede i midten']] },
+  { id: 'eyes', title: 'Eyes', titleDa: 'Øjne', opts: [['dot', 'Round eyes', 'Runde øjne'], ['happy', 'Smiling eyes', 'Smilende øjne'], ['wide', 'Big wide eyes', 'Store åbne øjne'], ['closed', 'Closed eyes', 'Lukkede øjne'], ['star', 'Star eyes', 'Stjerneøjne'], ['squeeze', 'Eyes squeezed shut', 'Øjne knebet sammen'], ['wink', 'A wink', 'Et blink med øjet'], ['side', 'Eyes looking away', 'Øjne, der kigger væk']] },
+  { id: 'mouth', title: 'Mouth', titleDa: 'Mund', opts: [['smile', 'A smile', 'Et smil'], ['grin', 'A big open smile', 'Et stort åbent smil'], ['frown', 'A frown', 'En mund, der vender nedad'], ['o', 'A round open mouth', 'En rund åben mund'], ['teeth', 'Gritted teeth', 'Tænder bidt sammen'], ['wobbly', 'A wobbly mouth', 'En mund, der ryster'],
+      ['scared', 'An open, wobbly mouth', 'En åben mund, der ryster'], ['bleh', 'Tongue out', 'Tungen ude'], ['silly', 'A silly tongue', 'En fjollet tunge'], ['smug', 'A little side smile', 'Et lille smil i siden'], ['small', 'A small round mouth', 'En lille rund mund'], ['shysmile', 'A shy, wobbly smile', 'Et genert, rystende smil'], ['flat', 'A straight mouth', 'En lige mund']] },
+  { id: 'extras', title: 'Extras', titleDa: 'Ekstra', opts: [['tears', 'Tears', 'Tårer'], ['sweat', 'A sweat drop', 'En sveddråbe'], ['blush', 'Red cheeks', 'Røde kinder'], ['steam', 'Steam puffs', 'Damp-skyer'], ['zzz', 'Zzz', 'Zzz'], ['sparkles', 'Sparkles', 'Glimt']] },
+];
+// where each part sits, so its picture can be zoomed in on: centre and how much of the face to show
+const FOCUS = { brows: { cy: -0.28, span: 1.5 }, eyes: { cy: -0.05, span: 1.45 }, mouth: { cy: 0.48, span: 1.05 } };
+const XFOCUS = { tears: { cy: 0.12, span: 1.6 }, sweat: { cx: 0.5, cy: -0.42, span: 1.35 }, blush: { cy: 0.12, span: 1.9 },
+                 steam: { cy: -0.9, span: 3.0 }, zzz: { cx: 1.15, cy: -1.15, span: 1.9 }, sparkles: { cy: -0.15, span: 2.9 } };
+function drawPart(cv, group, key, sh, faded) {
+  const P = cv.width; g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, P, P);
+  g.fillStyle = SHAPES[sh].col; g.fillRect(0, 0, P, P);
+  const f = group === 'extras' ? XFOCUS[key] : FOCUS[group], o = { steam: 0.35, zzz: 0.15, spark: 0.1 };
+  g.translate(P / 2, P / 2); g.scale(P / f.span, P / f.span); g.translate(-(f.cx || 0), -f.cy);
+  const A = faded ? 0.45 : 1;
+  g.globalAlpha = A;
+  if (group === 'brows') { g.globalAlpha = 0.3; EYES.dot(o); g.globalAlpha = A; BROWS[key](o); }
+  else if (group === 'eyes') EYES[key](o);
+  else if (group === 'mouth') MOUTHS[key](o);
+  else { g.globalAlpha = 0.22; EYES.dot(o); MOUTHS.flat(o); g.globalAlpha = A; EXTRAS[key](o); }
+  g.globalAlpha = 1;
+}
+
+/* ================= sound =================
+   Gentle taps and pops for the buttons. The poop toots, a different toot for each feeling;
+   the other shapes stay quiet apart from a soft pat when poked. */
+// sound volume: set so a typical sound effect peaks about 10 dB below full scale, with the limiter catching the loud ones
+// (measured with the game check's --loud option). The voice isn't affected: speech doesn't go through Web Audio.
+const VOLUME = 2.0;
+const AC = { ctx: null, master: null, muted: false, noise: null, last: {} };
+try { AC.muted = localStorage.getItem('fe-muted') === '1'; } catch (e) { /* storage unavailable */ }
+function ensureAudio() {
+  if (!AC.ctx) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return null;
+    const c = AC.ctx = new A();
+    // a volume, then a limiter so a loud toot can't clip
+    AC.master = c.createGain(); AC.master.gain.value = AC.muted ? 0 : VOLUME;
+    const lim = c.createDynamicsCompressor();
+    lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    AC.master.connect(lim); lim.connect(c.destination);
+    const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    AC.noise = b;
+  }
+  if (AC.ctx.state === 'suspended') AC.ctx.resume().catch(() => {});
+  return AC.ctx;
+}
+const audioOK = () => AC.ctx && !AC.muted && AC.ctx.state !== 'closed';
+// envelopes are lists of [seconds after t0, value]
+function env(param, t0, pts) {
+  param.setValueAtTime(pts[0][1], t0 + pts[0][0]);
+  for (let i = 1; i < pts.length; i++) param.linearRampToValueAtTime(pts[i][1], t0 + pts[i][0]);
+}
+function gainNode(out, t0, pts) { const n = AC.ctx.createGain(); n.gain.value = 0; env(n.gain, t0, pts); n.connect(out); return n; }
+function filter(out, type, f, q = 1) { const n = AC.ctx.createBiquadFilter(); n.type = type; n.Q.value = q; n.frequency.value = f; n.connect(out); return n; }
+function osc(out, t0, dur, type, f, o = {}) {
+  const c = AC.ctx, n = c.createOscillator(); n.type = type;
+  if (Array.isArray(f)) env(n.frequency, t0, f); else n.frequency.value = f;
+  if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(n.frequency); l.start(t0); l.stop(t0 + dur + 0.1); }
+  if (o.jitter) for (let t = 0; t < dur; t += 0.011) n.detune.setValueAtTime((Math.random() * 2 - 1) * o.jitter, t0 + t);
+  n.connect(out); n.start(t0); n.stop(t0 + dur + 0.05); return n;
+}
+function noise(out, t0, dur) { const s = AC.ctx.createBufferSource(); s.buffer = AC.noise; s.loop = true; s.connect(out); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.05); return s; }
+// a toot: a buzzing low tone with a wobbly pitch, through a muffling filter
+// toots go through their own quieter bus: much louder than the other sounds, they made the limiter overflow once the
+// volume went up (measured with --loud)
+const TOOT_LEVEL = 0.4;
+function tootBus() {
+  if (!AC.toots) { AC.toots = AC.ctx.createGain(); AC.toots.gain.value = TOOT_LEVEL; AC.toots.connect(AC.master); }
+  return AC.toots;
+}
+function toot(t0, o) {
+  const dur = o.dur, vol = o.vol || 0.5, out = tootBus();
+  const gn = gainNode(out, t0, o.g || [[0, 0], [0.02, vol], [dur * 0.75, vol * 0.8], [dur, 0]]);
+  const lp = filter(gn, 'lowpass', o.lp || 650, 3);
+  const fl = AC.ctx.createGain(); fl.connect(lp);   // flutter: the loudness jumps about, like a real one
+  for (let t = 0; t < dur; t += 0.028) fl.gain.setValueAtTime(0.55 + Math.random() * 0.45, t0 + t);
+  osc(fl, t0, dur, 'sawtooth', o.f, { jitter: o.jitter ?? 180, vib: o.vib });
+  osc(fl, t0, dur, 'square', o.f.map(([t, f]) => [t, f * 0.5]), { jitter: o.jitter ?? 180 });
+  if (o.wet) { const w = gainNode(out, t0, [[0, 0], [0.02, o.wet], [dur, 0]]); noise(filter(w, 'bandpass', 260, 1.5), t0, dur); }
+  return dur;
+}
+function chimes(t0, notes, vol = 0.12, gap = 0.07) {
+  notes.forEach((f, i) => { const gn = gainNode(AC.master, t0 + i * gap, [[0, 0], [0.01, vol], [0.5, 0]]); osc(gn, t0 + i * gap, 0.5, 'triangle', f); });
+  return gap * notes.length + 0.4;
+}
+const TOOTS = {
+  happy:   t => { [0, 0.2, 0.4].forEach((d, i) => toot(t + d, { dur: 0.13, f: [[0, 90 + i * 25], [0.13, 110 + i * 25]], vol: 0.45 })); return 0.6; },
+  excited: t => { for (let i = 0; i < 6; i++) toot(t + i * 0.1, { dur: 0.07, f: [[0, 130 + i * 15], [0.07, 150 + i * 15]], vol: 0.4 }); return 0.7; },
+  proud:   t => { toot(t, { dur: 0.7, f: [[0, 85], [0.5, 95], [0.7, 120]], vol: 0.45 }); chimes(t + 0.75, [1568, 2093, 2637]); return 1.4; },
+  sad:     t => toot(t, { dur: 1.3, f: [[0, 110], [1.3, 55]], vol: 0.4, lp: 450, vib: [3, 6] }),
+  worried: t => { toot(t, { dur: 0.12, f: [[0, 120], [0.12, 115]], vol: 0.25 }); toot(t + 0.55, { dur: 0.15, f: [[0, 115], [0.15, 105]], vol: 0.22 }); return 0.75; },
+  scared:  t => toot(t, { dur: 0.22, f: [[0, 320], [0.22, 420]], vol: 0.3, lp: 1400, jitter: 60 }),
+  surprised: t => toot(t, { dur: 0.25, f: [[0, 90], [0.25, 260]], vol: 0.5, lp: 900 }),
+  angry:   t => toot(t, { dur: 1.1, f: [[0, 70], [1.1, 62]], vol: 0.5, lp: 520, jitter: 260 }),
+  yucky:   t => toot(t, { dur: 0.7, f: [[0, 75], [0.7, 65]], vol: 0.5, lp: 420, wet: 0.5 }),
+  sleepy:  t => toot(t, { dur: 2.0, f: [[0, 80], [2, 60]], g: [[0, 0], [0.3, 0.35], [1.4, 0.25], [2, 0]], lp: 380 }),
+  silly:   t => toot(t, { dur: 0.9, f: [[0, 120], [0.9, 160]], vol: 0.5, vib: [9, 45], lp: 800 }),
+  embarrassed: t => toot(t, { dur: 0.09, f: [[0, 150], [0.09, 140]], vol: 0.18, lp: 700 }),
+  mixed:   t => toot(t, { dur: 0.6, f: [[0, 100], [0.2, 150], [0.4, 90], [0.6, 170]], vol: 0.45, lp: 750 }),
+  plain:   t => toot(t, { dur: 0.16, f: [[0, 105], [0.16, 98]], vol: 0.35 }),
+};
+let tootBusyUntil = 0;
+function tootFor(feel) {
+  if (!audioOK()) return;
+  const now = AC.ctx.currentTime;
+  if (now < tootBusyUntil) return;   // one toot at a time
+  const dur = TOOTS[feel || 'plain'](now + 0.02);
+  tootBusyUntil = now + Math.min(0.8, dur * 0.7);
+}
+const COOLDOWN = { pick: 0.05, pat: 0.12, boop: 0.08, chime: 0.5, whoosh: 0.3, pomf: 0.2, tab: 0.05 };
+function sfx(name) {
+  if (!audioOK()) return;
+  const c = AC.ctx, now = c.currentTime;
+  if (now - (AC.last[name] || -9) < (COOLDOWN[name] || 0.05)) return;
+  AC.last[name] = now;
+  const t = now + 0.01, M = AC.master;
+  const blip = (f0, f1, at, dur, vol, type = 'sine') => osc(gainNode(M, at, [[0, 0], [0.008, vol], [dur, 0]]), at, dur, type, [[0, f0], [dur, f1]]);
+  switch (name) {
+    case 'pick':  blip(620, 760, t, 0.07, 0.16); blip(930, 1100, t + 0.05, 0.08, 0.12); break;
+    case 'tab':   blip(500, 560, t, 0.06, 0.12, 'triangle'); break;
+    case 'boop':  blip(520, 700, t, 0.09, 0.14); break;
+    case 'pat':   blip(240, 150, t, 0.14, 0.3); break;
+    case 'chime': chimes(t, [784, 988, 1319], 0.13, 0.09); break;
+    case 'whoosh': { const gn = gainNode(M, t, [[0, 0], [0.12, 0.14], [0.35, 0]]); const bp = AC.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+      env(bp.frequency, t, [[0, 400], [0.35, 1600]]); bp.connect(gn); noise(bp, t, 0.35); break; }
+    case 'pomf':  { const gn = gainNode(M, t, [[0, 0], [0.01, 0.25], [0.16, 0]]); noise(filter(gn, 'lowpass', 700), t, 0.16); blip(200, 110, t, 0.16, 0.2); break; }
+  }
+}
+
+/* ================= voice ================= */
+const VOICE_LANG = DA ? 'da-DK' : 'en-GB';
+let voice = null;
+// Browsers don't report a voice's gender, so known voice names decide.
+// British and Danish names, and the codes of Android's voices ("en-gb-x-gba").
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|maisie|kate|serena|stephanie|martha|natasha|google us english|sara|helle|christel|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|kfm|sfp|vfb)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|\bmark\b|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|magnus|jeppe|-x-(iol|iom|tpd|gbb|gbd|rjs|nmm)/i;
+function pickVoice() {
+  const lang = v => (v.lang || '').replace('_', '-');
+  const pre = VOICE_LANG.slice(0, 2);
+  let best = null, bestScore = -1e9;
+  for (const v of speechSynthesis.getVoices()) {
+    if (!lang(v).startsWith(pre)) continue;
+    const id = v.name + ' ' + v.voiceURI;
+    const score = (lang(v).toLowerCase() === VOICE_LANG.toLowerCase() ? 5 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  voice = best;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let sayTimer = 0, lastUtterance = null, saidAt = -9;
+// said plainly: the words are the lesson, and the face shows the feeling
+function say(text) {
+  saidAt = T;
+  if (AC.muted || !('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = VOICE_LANG; if (voice) u.voice = voice;
+    u.rate = 0.9; u.pitch = 1.15;
+    lastUtterance = u;   // keep a reference: Chrome can drop an utterance that gets garbage-collected mid-speech
+    const speak = () => { try { speechSynthesis.speak(u); } catch (e) { /* speech unavailable */ } };
+    clearTimeout(sayTimer);
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      // Android Chrome swallows an utterance spoken straight after cancel(), so let the cancel settle first.
+      speechSynthesis.cancel();
+      sayTimer = setTimeout(speak, 120);
+    } else speak();
+  } catch (e) { /* speech unavailable */ }
+}
+
+/* ================= state ================= */
+const $ = id => document.getElementById(id);
+const app = $('app'), stage = $('stage'), wrap = $('stage-wrap'), hint = $('hint'), lineEl = $('line');
+let shapeId = 'face', parts = START(), feel = null, tab = 'mouth';
+let pokeT = null, pokeFeel = null, popT = 0, appear = 1, blinkT = 3, blinking = 0;
+let busy = false, finishing = null, settleTimer = 0, lastVotes = null;
+let everChanged = false, everPoked = false, idleT = 0;
+let SW = 1, SH = 1, DPR = 1;
+const sparks = [];
+const changed = () => parts.brows !== 'none' || parts.eyes !== 'dot' || parts.mouth !== 'flat' || parts.extras.length > 0;
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  const r = wrap.getBoundingClientRect();
+  SW = Math.max(1, r.width); SH = Math.max(1, r.height);
+  stage.width = Math.round(SW * DPR); stage.height = Math.round(SH * DPR);
+  for (const b of shapeBtns) sizeCanvas(b.cv);
+  drawShapes();
+}
+function sizeCanvas(cv) {
+  const r = cv.getBoundingClientRect(), w = Math.max(8, Math.round(r.width * DPR)), h = Math.max(8, Math.round(r.height * DPR));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+// where the big face sits on the stage
+function geo() { const s = Math.min(SW * 0.24, SH * 0.31); return { x: SW / 2, y: SH * 0.55, s }; }
+
+/* ================= the shape buttons ================= */
+const SHAPE_ORDER = ['face', 'poop', 'cat', 'ghost', 'dumpling', 'dog'];
+const shapeBtns = SHAPE_ORDER.map(id => {
+  const b = document.createElement('button'), cv = document.createElement('canvas');
+  b.className = 'shape'; b.setAttribute('aria-label', DA ? SHAPES[id].nameDa : SHAPES[id].name); b.append(cv);
+  b.addEventListener('click', () => pickShape(id));
+  $('shapes').append(b);
+  return { id, b, cv };
+});
+function drawShapes() {
+  for (const { id, b, cv } of shapeBtns) {
+    b.setAttribute('aria-pressed', id === shapeId);
+    if (cv.width < 10) continue;
+    g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    const s = Math.min(cv.width, cv.height) * 0.36;
+    emoji(id, parts, feel, cv.width / 2, cv.height / 2 + s * 0.08, s, null, { still: true });
+  }
+}
+function pickShape(id) {
+  unlock();
+  if (busy) return;
+  if (id === shapeId) { doPoke(); return; }
+  shapeId = id; appear = 0; sfx('pomf');
+  drawShapes(); drawOpts(); drawTabs();
+  pokeT = 0; pokeFeel = feel;   // show off the feeling on the new shape
+  if (shapeId === 'poop') setTimeout(() => tootFor(feel), 250);
+}
+
+/* ================= tabs and choices ================= */
+const tabBtns = GROUPS.map(gr => {
+  const b = document.createElement('button'), cv = document.createElement('canvas'), sp = document.createElement('span');
+  cv.width = cv.height = 120; sp.textContent = DA ? gr.titleDa : gr.title;
+  b.className = 'tab'; b.setAttribute('role', 'tab'); b.append(cv, sp);
+  b.addEventListener('click', () => { unlock(); if (tab !== gr.id) { tab = gr.id; sfx('tab'); buildOpts(); drawTabs(); } });
+  $('tabs').append(b);
+  return { gr, b, cv };
+});
+function drawTabs() {
+  for (const { gr, b, cv } of tabBtns) {
+    b.setAttribute('aria-selected', gr.id === tab);
+    // a tab shows the part chosen now; with nothing chosen yet, a faint example
+    if (gr.id === 'extras') { const x = parts.extras[parts.extras.length - 1]; drawPart(cv, 'extras', x || 'sparkles', shapeId, !x); }
+    else if (gr.id === 'brows' && parts.brows === 'none') drawPart(cv, 'brows', 'relaxed', shapeId, true);
+    else drawPart(cv, gr.id, parts[gr.id], shapeId);
+  }
+}
+let optBtns = [];
+function buildOpts() {
+  const gr = GROUPS.find(x => x.id === tab), box = $('opts');
+  box.textContent = ''; box.setAttribute('aria-label', DA ? gr.titleDa : gr.title);
+  optBtns = gr.opts.map(([key, label, labelDa]) => {
+    const b = document.createElement('button'), cv = document.createElement('canvas');
+    cv.width = cv.height = 150; b.className = 'opt'; b.setAttribute('aria-label', DA ? labelDa : label); b.append(cv);
+    b.addEventListener('click', () => choose(gr.id, key));
+    box.append(b);
+    return { key, b, cv };
+  });
+  box.scrollTop = 0;
+  drawOpts();
+}
+function drawOpts() {
+  for (const { key, b, cv } of optBtns) {
+    const on = tab === 'extras' ? parts.extras.includes(key) : parts[tab] === key;
+    b.setAttribute('aria-pressed', on);
+    drawPart(cv, tab, key, shapeId);
+  }
+}
+function markOpts() {
+  for (const { key, b } of optBtns) b.setAttribute('aria-pressed', tab === 'extras' ? parts.extras.includes(key) : parts[tab] === key);
+}
+function choose(group, key) {
+  unlock();
+  if (busy) return;
+  if (group === 'extras') {
+    const i = parts.extras.indexOf(key);
+    if (i >= 0) parts.extras.splice(i, 1); else parts.extras.push(key);
+    lastVotes = i >= 0 ? null : VOTES.extras[key];
+  } else {
+    if (parts[group] === key) { popT = 0.25; sfx('boop'); return; }
+    parts[group] = key; lastVotes = VOTES[group][key];
+  }
+  everChanged = true; idleT = 0; popT = 0.25;
+  sfx('pick'); markOpts(); drawTabs(); drawShapes();
+  // wait a moment before naming the feeling, so quick taps don't chop the voice up
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(settle, 380);
+}
+function settle() {
+  if (busy) return;
+  const f = classify(parts, lastVotes);
+  if (f === feel) return;
+  feel = f; showLine(true); drawShapes();
+  if (!f) return;
+  pokeT = 0; pokeFeel = f;
+  say(feelLine(f));
+  if (shapeId === 'poop') tootFor(f);
+}
+function showLine(fresh) {
+  lineEl.textContent = feel ? feelLine(feel) : (DA ? 'Lav et ansigt!' : 'Make a face!');
+  lineEl.classList.toggle('wait', !feel);
+  if (fresh && feel) { lineEl.classList.remove('pop'); void lineEl.offsetWidth; lineEl.classList.add('pop'); }
+}
+
+/* ================= poking ================= */
+function doPoke() {
+  if (busy) return;
+  everPoked = true; idleT = 0;
+  clearTimeout(settleTimer);
+  const f = classify(parts, lastVotes);
+  if (f !== feel) { feel = f; showLine(true); drawShapes(); }
+  pokeT = 0; pokeFeel = feel;
+  if (shapeId === 'poop') tootFor(feel); else sfx('pat');
+  // say the feeling again, but not over and over when poked fast
+  if (feel && T - saidAt > 2.5) say(feelLine(feel));
+}
+stage.addEventListener('pointerdown', e => { unlock(); doPoke(); });
+
+/* ================= finished: a last show, then onto the sticker sheet ================= */
+function finish() {
+  unlock();
+  if (busy) return;
+  clearTimeout(settleTimer);
+  feel = classify(parts, lastVotes); showLine(false);
+  busy = true; app.classList.add('busy'); hint.classList.remove('show');
+  pokeT = 0; pokeFeel = feel;
+  if (feel) say(feelLine(feel));
+  if (shapeId === 'poop') { tootBusyUntil = 0; tootFor(feel); } else sfx('pat');
+  finishing = { t: 0, show: Math.max(1.6, POKE_LEN[feel] || 1.4) + 0.3, gone: false };
+}
+function updateFinish(dt) {
+  if (!finishing) return;
+  const F = finishing; F.t += dt;
+  if (F.t > F.show && !F.gone) {
+    // it shrinks away in a burst of sparkles
+    appear = Math.max(0, 1 - (F.t - F.show) / 0.35);
+    if (!F.burst) { F.burst = true; sfx('pomf'); const { x, y, s } = geo(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; sparks.push({ x, y, vx: Math.cos(a) * s * 3, vy: Math.sin(a) * s * 3, life: 0.7, col: i % 2 ? '#ffd84a' : '#ff8fc1' }); } }
+    if (appear <= 0) {
+      F.gone = true;
+      stickers.unshift({ sh: shapeId, b: parts.brows, e: parts.eyes, m: parts.mouth, x: parts.extras.slice() });
+      if (stickers.length > MAX_STICKERS) stickers.length = MAX_STICKERS;
+      saveStickers();
+      setTimeout(openSheet, 250);
+    }
+  }
+}
+
+/* ================= the sticker sheet ================= */
+const STICKER_KEY = 'fe-stickers-v1', MAX_STICKERS = 60;
+const valid = s => s && SHAPES[s.sh] && BROWS[s.b] && EYES[s.e] && MOUTHS[s.m] && Array.isArray(s.x) && s.x.every(e => EXTRAS[e]);
+let stickers = [];
+try {
+  const s = JSON.parse(localStorage.getItem(STICKER_KEY) || '[]');
+  if (Array.isArray(s)) stickers = s.filter(valid).slice(0, MAX_STICKERS);
+} catch (e) { /* storage unavailable or damaged */ }
+function saveStickers() { try { localStorage.setItem(STICKER_KEY, JSON.stringify(stickers)); } catch (e) { /* storage full or unavailable */ } }
+const stickerParts = s => ({ brows: s.b, eyes: s.e, mouth: s.m, extras: s.x });
+// drawn on a spare canvas, then given a white die-cut edge and a soft hard-edged shadow
+const off = document.createElement('canvas'), edge = document.createElement('canvas');
+function drawSticker(cv, item, t) {
+  const W = cv.width, P = stickerParts(item), f = classify(P);
+  for (const c of [off, edge]) if (c.width !== W) { c.width = c.height = W; }
+  g = off.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W);
+  emoji(item.sh, P, f, W / 2, W * 0.54, W * 0.35, t, { still: true });
+  const e = edge.getContext('2d');
+  e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, W, W); e.drawImage(off, 0, 0);
+  e.globalCompositeOperation = 'source-in'; e.fillStyle = '#fff'; e.fillRect(0, 0, W, W);
+  e.globalCompositeOperation = 'source-over';
+  const c = cv.getContext('2d'), r = W * 0.035;
+  c.clearRect(0, 0, W, W);
+  c.globalAlpha = 0.14; c.filter = 'none';
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.drawImage(edge, Math.cos(a) * r, Math.sin(a) * r + W * 0.025); }
+  c.globalAlpha = 1;
+  c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#3b2752'; c.fillRect(0, 0, W, W); c.restore();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.drawImage(edge, Math.cos(a) * r, Math.sin(a) * r); }
+  c.drawImage(off, 0, 0);
+}
+const playing = new Map();   // sticker canvases being poked: canvas → { item, t, len }
+function openSheet() {
+  const grid = $('grid'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  grid.textContent = ''; playing.clear();
+  stickers.forEach((item, i) => {
+    const b = document.createElement('button'), cv = document.createElement('canvas'), f = classify(stickerParts(item));
+    b.className = 'sticker' + (i === 0 ? ' new' : '');
+    b.setAttribute('aria-label', (DA ? `Klistermærke: ${SHAPES[item.sh].nameDa}` : `${SHAPES[item.sh].name} sticker`) + (f ? `: ${feelLine(f)}` : ''));
+    cv.width = cv.height = Math.round(150 * dpr);
+    drawSticker(cv, item, null);
+    b.append(cv);
+    b.addEventListener('click', () => {
+      unlock();
+      b.classList.remove('new');
+      playing.set(cv, { item, t: 0, len: POKE_LEN[f] || 1.4 });
+      if (f) say(feelLine(f));
+      if (item.sh === 'poop') { tootBusyUntil = 0; tootFor(f); } else sfx('pat');
+    });
+    grid.append(b);
+  });
+  $('sheet').hidden = false; $('sheet').scrollTop = 0;
+  sfx('chime');
+}
+function updateSheet(dt) {
+  for (const [cv, p] of playing) {
+    p.t += dt;
+    if (p.t >= p.len) { drawSticker(cv, p.item, null); playing.delete(cv); }
+    else drawSticker(cv, p.item, p.t);
+  }
+}
+function newFace() {
+  unlock();
+  $('sheet').hidden = true; playing.clear();
+  parts = START(); feel = null; lastVotes = null; pokeT = null; finishing = null;
+  busy = false; app.classList.remove('busy');
+  appear = 0; idleT = 0;
+  showLine(false); drawShapes(); buildOpts(); drawTabs();
+  sfx('whoosh');
+}
+$('new').addEventListener('click', newFace);
+
+/* ================= other buttons ================= */
+$('done').addEventListener('click', finish);
+$('restart').addEventListener('click', () => {
+  unlock();
+  if (busy) return;
+  if (!changed()) { popT = 0.25; sfx('boop'); return; }
+  clearTimeout(settleTimer);
+  parts = START(); feel = null; lastVotes = null; pokeT = null; idleT = 0;
+  showLine(false); drawShapes(); markOpts(); drawTabs();
+  popT = 0.3; sfx('whoosh');
+});
+const muteBtn = $('mute');
+function showMute() { muteBtn.classList.toggle('muted', AC.muted); muteBtn.setAttribute('aria-pressed', AC.muted); }
+showMute();
+muteBtn.addEventListener('click', () => {
+  AC.muted = !AC.muted;
+  try { localStorage.setItem('fe-muted', AC.muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+  const c = ensureAudio();
+  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : VOLUME, c.currentTime, 0.02);
+  if (AC.muted && 'speechSynthesis' in window) speechSynthesis.cancel();
+  showMute();
+  if (!AC.muted) sfx('boop');
+});
+$('home').addEventListener('click', e => {
+  if (changed() && !busy) { e.preventDefault(); $('leave').hidden = false; }
+});
+$('stay').addEventListener('click', () => { $('leave').hidden = true; });
+$('go').addEventListener('click', () => { location.href = $('home').href; });
+function unlock() { ensureAudio(); }
+document.addEventListener('visibilitychange', () => {
+  if (!AC.ctx) return;
+  if (document.hidden) { AC.ctx.suspend().catch(() => {}); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  else AC.ctx.resume().catch(() => {});
+});
+addEventListener('resize', resize);
+
+/* ================= main loop ================= */
+function showHint() {
+  let want = '';
+  if (!busy && appear >= 1) {
+    if (!everChanged && T > 1.5) want = DA ? 'Lav mit ansigt om!' : 'Change my face!';
+    else if (feel && !everPoked && idleT > 3) want = DA ? 'Prik til mig!' : 'Poke me!';
+  }
+  if (want) hint.textContent = want;
+  hint.classList.toggle('show', !!want);
+}
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function render() {
+  g = stage.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, SW, SH);
+  const { x, y, s } = geo();
+  const k = appear >= 1 ? 1 : appear <= 0 ? 0 : (finishing ? 1 - (1 - appear) ** 2 : easeBack(appear));
+  const q = popT > 0 ? 0.06 * Math.sin((0.25 - popT) / 0.25 * Math.PI) : 0;
+  if (k > 0.001) emoji(shapeId, parts, pokeT != null ? pokeFeel : feel, x, y, s, pokeT, { ground: true, blink: blinking > 0, k, squash: q, still: reduceMotion.matches });
+  for (const p of sparks) twinkle(p.x, p.y, s * 0.12 * Math.min(1, p.life * 2), p.col);
+}
+const easeBack = t => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  if (!$('sheet').hidden) { updateSheet(dt); requestAnimationFrame(frame); return; }
+  idleT += dt;
+  if (appear < 1 && !finishing) appear = Math.min(1, appear + dt / 0.5);
+  if (pokeT != null) { pokeT += dt; if (pokeT > (POKE_LEN[pokeFeel] || 1.4)) pokeT = null; }
+  popT = Math.max(0, popT - dt);
+  blinkT -= dt;
+  if (blinkT <= 0) { blinking = 0.13; blinkT = 2 + Math.random() * 3; }
+  blinking = Math.max(0, blinking - dt);
+  for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; p.life -= dt; if (p.life <= 0) sparks.splice(i, 1); }
+  updateFinish(dt);
+  render();
+  showHint();
+  requestAnimationFrame(frame);
+}
+buildOpts(); drawTabs(); showLine(false);
+resize();
+document.fonts && document.fonts.ready.then(() => { drawShapes(); drawTabs(); drawOpts(); });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

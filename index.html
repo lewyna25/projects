@@ -65,11 +65,11 @@ h1 {
   text-wrap: balance;
 }
 .games {
-  width: 100%; max-width: 1100px;
+  width: 100%; max-width: 880px;
   display: grid; justify-content: center; gap: 28px;
-  /* four cards in a row where there's room, two by two below that, one column on narrow phones:
-     never a single card left alone on a row */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* six cards: three in a row where there's room (both rows fit a tablet's screen), two in a row
+     below that, one column on narrow phones: never a single card left alone on a row */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @media (max-width: 899px) { .games { grid-template-columns: repeat(2, minmax(0, 300px)); gap: 24px; } .games .game span { font-size: 26px; } }
 @media (max-width: 539px) { .games { grid-template-columns: minmax(0, 330px); } }
@@ -89,6 +89,18 @@ h1 {
 .game span { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; text-align: center; line-height: 1.1; text-wrap: balance; }
 .game:active { transform: translateY(6px) scale(0.97); box-shadow: 0 2px 0 rgba(43, 26, 74, 0.18), 0 8px 16px rgba(43, 26, 74, 0.2); animation: none; }
 .game:focus-visible { outline: 5px solid var(--gold); outline-offset: 5px; }
+/* The newest game's card wears a small gold "New" label in its corner. It stays still: the card's bob is enough. */
+.game { position: relative; }
+.badge {
+  position: absolute; top: -10px; right: -10px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px 5px 9px; border-radius: 999px;
+  background: var(--gold); color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1;
+  box-shadow: 0 3px 0 #d9a400, 0 6px 12px rgba(43, 26, 74, 0.25); rotate: 6deg;
+}
+.badge::before {
+  content: ""; width: 16px; height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 footer {
   margin-top: auto; padding-top: 12px; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.5;
   color: #fff; text-shadow: 0 1px 2px rgba(30, 60, 30, 0.6); text-wrap: balance;
@@ -139,6 +151,15 @@ footer {
     <a class="game" href="calculator/">
       <img src="calculator/tile.jpg" alt="" width="800" height="600">
       <span>Calculator</span>
+    </a>
+    <a class="game" href="necklace-maker/">
+      <img src="necklace-maker/tile.jpg" alt="" width="800" height="600">
+      <span>Necklace Maker</span>
+    </a>
+    <a class="game" href="feelings/">
+      <b class="badge" data-da="Ny">New</b>
+      <img src="feelings/tile.jpg" alt="" width="800" height="600">
+      <span>Feelings</span>
     </a>
   </nav>
   <footer>

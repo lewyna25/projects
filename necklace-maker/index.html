@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<!--
+  Necklace Maker, part of Play Corner. © 2026 LeWyna, https://github.com/lewyna25/projects
+  Licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/):
+  share and adapt with credit, never for money (no ads, no selling). See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="LeWyna">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Necklace Maker</title>
+<meta name="theme-color" content="#f3e9fb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Fredoka'; font-weight: 300 700; font-display: swap; src: url(../fonts/fredoka.woff2) format('woff2'); }</style>
+<style>
+:root {
+  /* A craft table: lattice wallpaper, a wooden bead tray lined with sage felt, gold string. */
+  --wall: #f3e9fb;
+  --ink: #3b2752;
+  --accent: #ff5fa2;
+  --accent-dark: #d93f84;
+  --wood: #e0ac73;
+  --wood-dark: #b97a43;
+  --font: 'Fredoka', 'Trebuchet MS', 'Arial Rounded MT Bold', sans-serif;
+  --pad-t: calc(10px + env(safe-area-inset-top));
+  --pad-r: calc(12px + env(safe-area-inset-right));
+  --pad-b: calc(12px + env(safe-area-inset-bottom));
+  --pad-l: calc(12px + env(safe-area-inset-left));
+  color-scheme: light;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background-color: var(--wall);
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 22px, rgba(255, 255, 255, 0.55) 22px 24px),
+    repeating-linear-gradient(-45deg, transparent 0 22px, rgba(222, 200, 240, 0.6) 22px 24px);
+  font-family: var(--font); color: var(--ink);
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l); touch-action: none; }
+.screen[hidden] { display: none; }
+.bar { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; }
+.bar h1 { flex: 1; text-align: center; font-size: clamp(24px, 4vw, 38px); font-weight: 700; color: var(--accent-dark); text-shadow: 0 3px 0 #fff; line-height: 1.05; }
+.round {
+  flex: none; height: 54px; min-width: 54px; border-radius: 27px; border: 0;
+  background: #fff; display: grid; place-items: center; text-decoration: none; color: var(--ink);
+  box-shadow: 0 4px 0 rgba(59, 39, 82, 0.18);
+}
+.round:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(59, 39, 82, 0.18); }
+.round svg { width: 30px; height: 30px; }
+#to-wall { display: flex; gap: 6px; padding: 0 14px 0 10px; }
+#to-wall b { min-width: 30px; height: 30px; border-radius: 15px; background: var(--accent); color: #fff; font-size: 18px; line-height: 30px; padding: 0 6px; }
+.mute .off { display: none; }
+.mute.muted .on { display: none; }
+.mute.muted .off { display: block; }
+.pill {
+  flex: none; border: 0; border-radius: 24px; padding: 10px 20px; background: var(--accent); color: #fff;
+  font-size: clamp(18px, 2.4vw, 22px); font-weight: 700; box-shadow: 0 5px 0 var(--accent-dark);
+}
+.pill:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-dark); }
+
+/* ---- choosing a pendant ---- */
+#pendants {
+  flex: 1; min-height: 0; width: 100%; max-width: 980px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 22px); padding: 6px 4px 10px;
+}
+.pend {
+  min-height: 0; min-width: 0; border: 0; border-radius: 30px; background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 0 rgba(59, 39, 82, 0.14), 0 12px 26px rgba(59, 39, 82, 0.12);
+  display: grid; place-items: center; padding: 6px; animation: bob 3.4s ease-in-out infinite;
+}
+.pend:nth-child(2n) { animation-delay: -1.7s; }
+.pend:nth-child(3n) { animation-delay: -0.8s; }
+.pend canvas { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.pend:active { transform: scale(0.95); }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+
+/* ---- the bead tray ---- */
+.progress { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+#num { font-size: clamp(32px, 5vw, 46px); font-weight: 700; color: var(--accent-dark); text-shadow: 0 3px 0 #fff; min-width: 1.3em; text-align: right; line-height: 1; }
+#num.pop { animation: pop 0.35s; }
+@keyframes pop { 40% { transform: scale(1.3); } }
+#slots { --s: clamp(16px, 3.3vw, 27px); display: grid; grid-template-columns: repeat(8, var(--s)); gap: 4px; }
+.slot { width: var(--s); height: var(--s); border-radius: 50%; background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 0 2px rgba(59, 39, 82, 0.16); }
+.slot canvas { width: 100%; height: 100%; display: block; }
+#tray-wrap {
+  flex: 1; min-height: 0; position: relative; padding: 14px; border-radius: 32px;
+  background: linear-gradient(160deg, #eabb85, var(--wood) 45%, #cf9259);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(120, 70, 30, 0.3), 0 7px 0 var(--wood-dark), 0 14px 28px rgba(59, 39, 82, 0.18);
+}
+#tray { width: 100%; height: 100%; display: block; border-radius: 20px; touch-action: none; }
+#throw {
+  position: absolute; right: 26px; bottom: 26px; width: clamp(86px, 11vw, 112px); aspect-ratio: 1; border-radius: 50%; border: 0;
+  background: radial-gradient(circle at 35% 28%, #ff9bc8, var(--accent) 55%, var(--accent-dark));
+  color: #fff; font-size: clamp(13px, 1.5vw, 15px); font-weight: 700; line-height: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  box-shadow: 0 6px 0 #b8306c, 0 12px 20px rgba(59, 39, 82, 0.3);
+}
+#throw svg { width: 54%; height: auto; }
+#throw:active { transform: translateY(5px); box-shadow: 0 1px 0 #b8306c, 0 6px 12px rgba(59, 39, 82, 0.3); }
+.busy #play .bar button, .busy #throw { pointer-events: none; opacity: 0.5; transition: opacity 0.3s; }
+
+/* ---- the wall of necklaces ---- */
+#hooks {
+  flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); grid-auto-rows: 290px; align-content: start;
+  border-radius: 24px; padding: 0 8px 20px;
+  /* a wooden rail along the top of every row */
+  background: repeating-linear-gradient(to bottom, transparent 0 22px, #d9a066 22px 34px, #b97a43 34px 38px, transparent 38px 290px);
+}
+.hook { position: relative; border: 0; background: none; padding: 0; display: flex; justify-content: center; align-items: flex-start; }
+.hook::before {
+  content: ''; position: absolute; top: 18px; left: 50%; width: 22px; height: 22px; translate: -50% 0; border-radius: 50%; z-index: 1;
+  background: radial-gradient(circle at 35% 30%, #f3cf9a, #b97a43 70%); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+}
+.hook canvas { width: 200px; height: 260px; margin-top: 24px; transform-origin: 50% 2px; pointer-events: none; }
+.hook.new canvas { animation: hangin 0.9s cubic-bezier(.3, 1.5, .5, 1); }
+.hook.new::after { content: ''; position: absolute; inset: 30px 10px 10px; background: radial-gradient(closest-side, rgba(255, 240, 150, 0.85), transparent); z-index: -1; }
+.hook.swing canvas { animation: swing 1.6s ease-out; }
+@keyframes hangin { from { transform: translateY(-60px) scale(0.6); opacity: 0; } }
+@keyframes swing { 12% { transform: rotate(9deg); } 30% { transform: rotate(-7deg); } 48% { transform: rotate(5deg); } 66% { transform: rotate(-3deg); } 84% { transform: rotate(1.5deg); } }
+#empty { text-align: center; font-size: 24px; font-weight: 600; opacity: 0.75; margin-top: 40px; }
+#empty[hidden] { display: none; }
+
+/* ---- leave? ---- */
+.dialog { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(59, 39, 82, 0.35); }
+.dialog[hidden] { display: none; }
+.card { background: #fff; border-radius: 30px; padding: 26px 30px; text-align: center; box-shadow: 0 10px 0 rgba(59, 39, 82, 0.2); animation: popin 0.35s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes popin { from { transform: scale(0); } }
+.card p { font-size: 30px; font-weight: 700; margin-bottom: 20px; }
+.card .row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.card button { border: 0; border-radius: 22px; padding: 12px 26px; font-size: 24px; font-weight: 700; }
+/* yes and no as a tick and a cross, for players who can't read yet */
+.card .yn { display: flex; align-items: center; gap: 8px; color: #fff; padding: 10px 24px 10px 16px; }
+.card .yn svg { width: 40px; height: 40px; }
+#stay { background: #e2605a; box-shadow: 0 5px 0 #a83a35; }
+#go { background: #4caf6a; box-shadow: 0 5px 0 #2f7d47; }
+.card .yn:active { transform: translateY(4px); box-shadow: none; }
+
+@media (orientation: portrait) {
+  #pendants { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); max-width: 620px; }
+}
+@media (max-width: 560px) {
+  .bar h1 { font-size: 22px; }
+  .round { height: 46px; min-width: 46px; }
+  #slots { gap: 3px; }
+  .progress { gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen { gap: 6px; }
+  .round { height: 46px; min-width: 46px; }
+  #tray-wrap { padding: 10px; }
+  #throw { right: 20px; bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pend { animation: none; }
+}
+</style>
+</head>
+<body>
+<section id="pick" class="screen" aria-label="Choose a pendant" data-da-label="Vælg et vedhæng">
+  <header class="bar">
+    <a id="home" class="round" href="../" aria-label="Back to the games" data-da-label="Tilbage til spillene">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h1>Necklace Maker</h1>
+    <button id="to-wall" class="round" aria-label="My necklaces" data-da-label="Mine halskæder">
+      <svg viewBox="0 0 32 32"><path d="M7 5q0 15 9 15t9-15" fill="none" stroke="#d9a441" stroke-width="2"/><circle cx="8.5" cy="11" r="2.6" fill="#ff5fa2"/><circle cx="11.5" cy="16" r="2.6" fill="#4fb3ff"/><circle cx="20.5" cy="16" r="2.6" fill="#ffc83d"/><circle cx="23.5" cy="11" r="2.6" fill="#8e4ace"/><path d="M16 20l4.5 4.2L16 29l-4.5-4.8z" fill="#ff5fa2" stroke="#3b2752" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <b id="wall-count">0</b>
+    </button>
+    <button class="round mute" aria-label="Sound on or off" data-da-label="Lyd til eller fra">
+      <svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 11q3 5 0 10M24.5 8q5.5 8 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="m21 12 7 8m0-8-7 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div id="pendants"></div>
+</section>
+
+<section id="play" class="screen" hidden aria-label="Bead tray" data-da-label="Perlebakken">
+  <header class="bar">
+    <button id="back" class="round" aria-label="Back to the pendants" data-da-label="Tilbage til vedhængene">
+      <svg viewBox="0 0 32 32"><path d="M19 7 10 16l9 9" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="progress">
+      <b id="num" aria-live="polite">0</b>
+      <div id="slots" aria-hidden="true"></div>
+    </div>
+    <button class="round mute" aria-label="Sound on or off" data-da-label="Lyd til eller fra">
+      <svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 11q3 5 0 10M24.5 8q5.5 8 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="m21 12 7 8m0-8-7 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div id="tray-wrap">
+    <canvas id="tray" aria-label="Bead tray. Drag the pendant over beads to string them." data-da-label="Perlebakken. Træk vedhænget hen over perlerne for at sætte dem på snoren."></canvas>
+    <button id="throw" aria-label="Throw in new beads" data-da-label="Kast nye perler i">
+      <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M6 6h20l-3 14H9z" fill="#fff" opacity=".95" transform="rotate(-28 16 13)"/><circle cx="30" cy="15" r="5" fill="#ffd84a" stroke="#fff" stroke-width="1.6"/><circle cx="38" cy="25" r="4.4" fill="#4fb3ff" stroke="#fff" stroke-width="1.6"/><circle cx="27" cy="31" r="4.8" fill="#7ee08a" stroke="#fff" stroke-width="1.6"/></svg>
+      <span data-da="Flere perler">More beads</span>
+    </button>
+  </div>
+</section>
+
+<section id="wall" class="screen" hidden aria-label="My necklaces" data-da-label="Mine halskæder">
+  <header class="bar">
+    <a id="wall-home" class="round" href="../" aria-label="Back to the games" data-da-label="Tilbage til spillene">
+      <svg viewBox="0 0 32 32"><path d="M5 15.5 16 6l11 9.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14v12h5.5v-7h4v7h5.5V14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+    </a>
+    <h1 data-da="Mine halskæder">My necklaces</h1>
+    <button id="new" class="pill" data-da="Lav en ny">Make a new one</button>
+  </header>
+  <div id="hooks"></div>
+  <p id="empty" hidden data-da="Ingen halskæder endnu. Lav en!">No necklaces yet. Make one!</p>
+</section>
+
+<div id="leave" class="dialog" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="leave-q">
+    <p id="leave-q" data-da="Vil du forlade halskæden?">Leave this necklace?</p>
+    <div class="row">
+      <button id="stay" class="yn" aria-label="No, keep my necklace" data-da-label="Nej, behold min halskæde"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9l14 14M23 9 9 23" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></svg><span data-da="Nej">No</span></button>
+      <button id="go" class="yn" aria-label="Yes, leave" data-da-label="Ja, forlad den"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6 12-14" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-da="Ja">Yes</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= language =================
+   One setting for the whole site, picked with the flags on the menu and saved on this device.
+   Without it, a device set to Danish starts in Danish. Words written in the page carry
+   their Danish in data-da (text) and data-da-label (aria-label). */
+const LANG = (() => {
+  try { const l = localStorage.getItem('pc-lang'); if (l === 'en' || l === 'da') return l; } catch (e) { /* storage unavailable */ }
+  return /^da\b/i.test(navigator.language || '') ? 'da' : 'en';
+})();
+const DA = LANG === 'da';
+document.documentElement.lang = LANG;
+if (DA) {
+  for (const el of document.querySelectorAll('[data-da]')) el.textContent = el.dataset.da;
+  for (const el of document.querySelectorAll('[data-da-label]')) el.setAttribute('aria-label', el.dataset.daLabel);
+}
+
+/* ================= helpers ================= */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = n => Math.floor(Math.random() * n);
+const pick = arr => arr[randInt(arr.length)];
+const easeOut = t => 1 - (1 - t) ** 3;
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const $ = id => document.getElementById(id);
+function mulberry32(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const newSeed = () => randInt(2 ** 31);
+function angLerp(a, b, t) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * t; }
+
+/* ================= beads ================= */
+const COLORS = [
+  { n: 'red', rgb: [228, 48, 62] }, { n: 'orange', rgb: [255, 138, 36] }, { n: 'yellow', rgb: [255, 210, 46] },
+  { n: 'green', rgb: [62, 178, 82] }, { n: 'turquoise', rgb: [30, 196, 196] }, { n: 'blue', rgb: [48, 110, 226] },
+  { n: 'purple', rgb: [142, 74, 206] }, { n: 'pink', rgb: [255, 122, 182] }, { n: 'white', rgb: [246, 244, 240] },
+  { n: 'black', rgb: [44, 40, 52] },
+];
+const SHAPES = ['round', 'oval', 'cube', 'tube', 'disc', 'heart', 'star', 'flower', 'drop', 'moon'];
+// how much string each shape takes up, in bead radii
+const LEN = { round: 2.0, oval: 2.75, cube: 1.85, tube: 2.45, disc: 1.05, heart: 2.1, star: 2.3, flower: 2.3, drop: 2.6, moon: 2.05 };
+const GAP = 0.12;
+const NECKLACE = 16;
+const beadLen = b => LEN[SHAPES[b.s]] + GAP;
+const LIGHT = [-0.62, -0.78];   // the light comes from the top left
+const GLITTER = {
+  gold: ['#fff4b0', '#ffd34d', '#ffffff', '#f0b429'],
+  silver: ['#ffffff', '#e6ecf5', '#b9c4d6', '#ffffff'],
+  rainbow: ['#ff6b8a', '#ffd34d', '#7ee08a', '#6bc5ff', '#c58bff', '#ffffff'],
+};
+const STICKERS = ['star', 'heart', 'smile', 'flower'];
+const STICKER_COL = { star: '#ffc83d', heart: '#ff4f7b', smile: '#ffd84a', flower: '#ff8fc1' };
+const DOTS = [[-0.55, -0.42], [0.52, -0.46], [0, 0.04], [-0.48, 0.5], [0.56, 0.45]];
+
+function heartTo(g, x, y, s) {
+  g.moveTo(x, y + s * 0.9);
+  g.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.7, y - s * 1.2, x, y - s * 0.35);
+  g.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.1, x, y + s * 0.9);
+  g.closePath();
+}
+function starPts(x, y, ro, ri) {
+  const p = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? ri : ro; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
+  return p;
+}
+function polyTo(g, pts) { pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
+function petalsTo(g, x, y, d, pr, n = 5) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * TAU / n, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    g.moveTo(px + pr, py); g.arc(px, py, pr, 0, TAU);
+  }
+}
+// Bead outlines, centred on 0,0 with the string running along x.
+function beadPath(g, shape, r) {
+  g.beginPath();
+  switch (shape) {
+    case 'round': g.arc(0, 0, r, 0, TAU); break;
+    case 'oval': g.ellipse(0, 0, r * 1.36, r * 0.9, 0, 0, TAU); break;
+    case 'cube': g.roundRect(-0.92 * r, -0.92 * r, 1.84 * r, 1.84 * r, 0.32 * r); break;
+    case 'tube': g.roundRect(-1.22 * r, -0.64 * r, 2.44 * r, 1.28 * r, 0.42 * r); break;
+    case 'disc': g.roundRect(-0.52 * r, -1.1 * r, 1.04 * r, 2.2 * r, 0.46 * r); break;
+    case 'heart': heartTo(g, 0, 0.04 * r, r * 1.02); break;
+    case 'star': polyTo(g, starPts(0, 0.06 * r, r * 1.2, r * 0.56)); break;
+    case 'flower': petalsTo(g, 0, 0, 0.6 * r, 0.52 * r); g.moveTo(0.45 * r, 0); g.arc(0, 0, 0.45 * r, 0, TAU); break;
+    case 'drop':
+      g.moveTo(1.32 * r, 0);
+      g.quadraticCurveTo(0.5 * r, -0.8 * r, -0.38 * r, -0.86 * r);
+      g.arc(-0.38 * r, 0, 0.86 * r, -Math.PI / 2, Math.PI / 2, true);
+      g.quadraticCurveTo(0.5 * r, 0.8 * r, 1.32 * r, 0);
+      g.closePath(); break;
+    case 'moon': {
+      const o = 0.28 * r;   // a crescent opening to the right
+      g.arc(o, 0, r, -0.35 * Math.PI, 0.35 * Math.PI, true);
+      g.arc(o + 0.6 * r, 0, 0.903 * r, 1.733, -1.733, false);
+      g.closePath(); break;
+    }
+  }
+}
+function radialShade(g, cx, cy, hx, hy, rr, ext, strength = 1) {
+  const gr = g.createRadialGradient(cx + hx * rr * 0.5, cy + hy * rr * 0.5, rr * 0.05, cx, cy, ext);
+  gr.addColorStop(0, `rgba(255,255,255,${0.72 * strength})`);
+  gr.addColorStop(0.3, `rgba(255,255,255,${0.16 * strength})`);
+  gr.addColorStop(0.62, 'rgba(255,255,255,0)');
+  gr.addColorStop(1, `rgba(20,10,40,${0.5 * strength})`);
+  g.fillStyle = gr; g.fillRect(cx - ext, cy - ext, ext * 2, ext * 2);
+}
+function cylShade(g, h, L, hy) {
+  const s = hy <= 0 ? -1 : 1;    // the edge facing the light
+  const gr = g.createLinearGradient(0, s * h, 0, -s * h);
+  gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(0.2, 'rgba(255,255,255,0.62)');
+  gr.addColorStop(0.42, 'rgba(255,255,255,0.08)'); gr.addColorStop(0.75, 'rgba(0,0,0,0.04)'); gr.addColorStop(1, 'rgba(20,10,40,0.45)');
+  g.fillStyle = gr; g.fillRect(-L - 1, -h - 1, 2 * L + 2, 2 * h + 2);
+  const e = g.createLinearGradient(-L, 0, L, 0);
+  e.addColorStop(0, 'rgba(20,10,40,0.25)'); e.addColorStop(0.2, 'rgba(0,0,0,0)'); e.addColorStop(0.8, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(20,10,40,0.25)');
+  g.fillStyle = e; g.fillRect(-L - 1, -h - 1, 2 * L + 2, 2 * h + 2);
+}
+function facetShade(g, pts, cx, cy, hx, hy, k = 1) {
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    let nx = q[1] - p[1], ny = -(q[0] - p[0]);
+    const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    if (nx * ((p[0] + q[0]) / 2 - cx) + ny * ((p[1] + q[1]) / 2 - cy) < 0) { nx = -nx; ny = -ny; }
+    const d = nx * hx + ny * hy;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.closePath();
+    g.fillStyle = d > 0 ? `rgba(255,255,255,${0.5 * d * k})` : `rgba(20,10,40,${-0.42 * d * k})`;
+    g.fill();
+  }
+}
+function glintAt(g, x, y, s, hx, hy) {
+  g.fillStyle = 'rgba(255,255,255,0.88)';
+  g.beginPath(); g.ellipse(x, y, s, s * 0.55, Math.atan2(hy, hx) + Math.PI / 2, 0, TAU); g.fill();
+}
+function shadeBead(g, shape, r, hx, hy, col) {
+  switch (shape) {
+    case 'tube': cylShade(g, r * 0.64, r * 1.22, hy); break;
+    case 'disc': cylShade(g, r * 1.1, r * 0.52, hy); break;
+    case 'cube': {
+      const ext = r * 1.3, gr = g.createLinearGradient(hx * ext, hy * ext, -hx * ext, -hy * ext);
+      gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.05)');
+      gr.addColorStop(0.6, 'rgba(0,0,0,0.05)'); gr.addColorStop(1, 'rgba(20,10,40,0.48)');
+      g.fillStyle = gr; g.fillRect(-ext, -ext, ext * 2, ext * 2);
+      g.beginPath(); g.roundRect(-0.6 * r, -0.6 * r, 1.2 * r, 1.2 * r, 0.2 * r);
+      g.fillStyle = rgb(col); g.fill();
+      const f = g.createLinearGradient(hx * r, hy * r, -hx * r, -hy * r);
+      f.addColorStop(0, 'rgba(255,255,255,0.32)'); f.addColorStop(1, 'rgba(20,10,40,0.12)');
+      g.fillStyle = f; g.fill();
+      glintAt(g, hx * r * 0.32, hy * r * 0.32, r * 0.2, hx, hy);
+      return;
+    }
+    case 'star': {
+      facetShade(g, starPts(0, 0.06 * r, r * 1.2, r * 0.56), 0, 0.06 * r, hx, hy);
+      glintAt(g, hx * r * 0.3, hy * r * 0.3, r * 0.16, hx, hy);
+      return;
+    }
+    case 'flower': {
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + i * TAU / 5, px = Math.cos(a) * 0.6 * r, py = Math.sin(a) * 0.6 * r;
+        g.save(); g.beginPath(); g.arc(px, py, 0.52 * r, 0, TAU); g.clip();
+        radialShade(g, px, py, hx, hy, 0.52 * r, 0.56 * r, 0.9); g.restore();
+      }
+      g.beginPath(); g.arc(0, 0, 0.42 * r, 0, TAU);
+      g.fillStyle = col[0] > 240 && col[1] > 190 && col[2] < 120 ? '#ffffff' : '#ffd84a'; g.fill();
+      g.save(); g.clip(); radialShade(g, 0, 0, hx, hy, 0.42 * r, 0.44 * r); g.restore();
+      glintAt(g, hx * r * 0.16, hy * r * 0.16, r * 0.13, hx, hy);
+      return;
+    }
+    case 'oval': radialShade(g, 0, 0, hx, hy, r * 1.25, r * 1.5); glintAt(g, hx * r * 0.6, hy * r * 0.42, r * 0.26, hx, hy); return;
+    case 'drop': radialShade(g, -0.2 * r, 0, hx, hy, r, r * 1.5); glintAt(g, -0.2 * r + hx * r * 0.42, hy * r * 0.42, r * 0.22, hx, hy); return;
+    case 'heart': radialShade(g, 0, 0, hx, hy, r, r * 1.4); glintAt(g, hx * r * 0.45, hy * r * 0.35, r * 0.2, hx, hy); return;
+    case 'moon': radialShade(g, -0.25 * r, 0, hx, hy, r, r * 1.3); glintAt(g, -0.45 * r + hx * r * 0.2, hy * r * 0.42, r * 0.17, hx, hy); return;
+    default: radialShade(g, 0, 0, hx, hy, r, r * 1.08); glintAt(g, hx * r * 0.45, hy * r * 0.45, r * 0.24, hx, hy); return;
+  }
+  glintAt(g, hx * r * 0.2, (hy <= 0 ? -1 : 1) * r * 0.42, r * 0.22, 0, 1);   // tubes and discs: a long shine along the side
+}
+function paintOverlay(g, p, r) {
+  g.fillStyle = rgb(COLORS[p.c].rgb);
+  if (p.t === 'stripes') for (const i of [-1, 0, 1]) g.fillRect(i * 0.78 * r - 0.17 * r, -2 * r, 0.34 * r, 4 * r);
+  else for (const [x, y] of DOTS) { g.beginPath(); g.arc(x * r, y * r, 0.21 * r, 0, TAU); g.fill(); }
+}
+function glitterOverlay(g, b, r) {
+  const rnd = mulberry32(b.seed), pal = GLITTER[b.g];
+  for (let i = 0; i < 24; i++) {
+    const x = (rnd() * 2 - 1) * 1.35 * r, y = (rnd() * 2 - 1) * 1.35 * r, s = r * (0.05 + rnd() * 0.07);
+    g.fillStyle = pal[i % pal.length]; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill();
+  }
+}
+function twinkle(g, x, y, s) {
+  if (s <= 0.3) return;
+  g.beginPath();
+  g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s);
+  g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s);
+  g.fill();
+}
+function drawSticker(g, kind, x, y, s) {
+  g.save(); g.translate(x, y);
+  g.beginPath();
+  if (kind === 'star') polyTo(g, starPts(0, 0.05 * s, s, s * 0.48));
+  else if (kind === 'heart') heartTo(g, 0, 0.05 * s, s * 0.78);
+  else if (kind === 'smile') g.arc(0, 0, s * 0.82, 0, TAU);
+  else { petalsTo(g, 0, 0, 0.5 * s, 0.42 * s); }
+  g.lineJoin = 'round'; g.lineWidth = s * 0.3; g.strokeStyle = '#fff'; g.stroke();
+  g.fillStyle = STICKER_COL[kind]; g.fill();
+  g.lineWidth = s * 0.06; g.strokeStyle = 'rgba(59,39,82,0.25)'; g.stroke();
+  if (kind === 'smile') {
+    g.fillStyle = '#3b2752';
+    g.beginPath(); g.arc(-0.28 * s, -0.18 * s, 0.1 * s, 0, TAU); g.arc(0.28 * s, -0.18 * s, 0.1 * s, 0, TAU); g.fill();
+    g.beginPath(); g.arc(0, 0.02 * s, 0.42 * s, 0.2 * Math.PI, 0.8 * Math.PI); g.lineWidth = 0.1 * s; g.strokeStyle = '#3b2752'; g.lineCap = 'round'; g.stroke();
+  } else if (kind === 'flower') {
+    g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(0, 0, 0.28 * s, 0, TAU); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(-0.3 * s, -0.35 * s, 0.22 * s, 0.1 * s, -0.6, 0, TAU); g.fill();
+  g.restore();
+}
+// b: {s, c, seed, g? (glitter), p? (paint {c, t}), k? (sticker)}
+function drawBead(g, b, x, y, ang, r, lift = 0) {
+  const shape = SHAPES[b.s], col = COLORS[b.c].rgb;
+  const ca = Math.cos(-ang), sa = Math.sin(-ang);
+  const hx = LIGHT[0] * ca - LIGHT[1] * sa, hy = LIGHT[0] * sa + LIGHT[1] * ca;
+  g.save();
+  g.translate(x + r * 0.16 + lift * 0.2, y + r * 0.3 + lift); g.rotate(ang);
+  beadPath(g, shape, r); g.fillStyle = `rgba(28,46,40,${0.26 * Math.max(0.3, 1 - lift / 140)})`; g.fill();
+  g.restore();
+  g.save(); g.translate(x, y); g.rotate(ang);
+  beadPath(g, shape, r); g.fillStyle = rgb(col); g.fill();
+  g.save(); g.clip();
+  if (b.p) paintOverlay(g, b.p, r);
+  shadeBead(g, shape, r, hx, hy, col);
+  if (b.g) glitterOverlay(g, b, r);
+  g.restore();
+  beadPath(g, shape, r); g.lineWidth = Math.max(0.7, r * 0.07); g.strokeStyle = 'rgba(25,15,45,0.32)'; g.stroke();
+  g.rotate(-ang);
+  if (b.g) {
+    g.fillStyle = '#fff';
+    const ph = (b.seed % 100) / 16;
+    twinkle(g, -0.5 * r, -0.55 * r, r * 0.42 * Math.max(0, Math.sin(T * 3.2 + ph)));
+    twinkle(g, 0.55 * r, 0.3 * r, r * 0.34 * Math.max(0, Math.sin(T * 2.6 + ph + 2)));
+  }
+  if (b.k) drawSticker(g, b.k, 0, 0, r * 0.6);
+  g.restore();
+}
+
+/* ================= the specials ================= */
+function specialShadow(g, x, y, r, lift, w, h) {
+  g.fillStyle = `rgba(28,46,40,${0.24 * Math.max(0.3, 1 - lift / 140)})`;
+  g.beginPath(); g.ellipse(x + r * 0.15 + lift * 0.2, y + r * 0.8 + lift, w, h, 0, 0, TAU); g.fill();
+}
+function drawJar(g, it, x, y, r, rot, lift) {
+  specialShadow(g, x, y, r, lift, r * 0.95, r * 0.35);
+  g.save(); g.translate(x, y); g.rotate(rot);
+  const body = () => { g.beginPath(); g.roundRect(-0.74 * r, -0.55 * r, 1.48 * r, 1.55 * r, 0.38 * r); };
+  body();
+  if (it.glit === 'rainbow') {
+    const gr = g.createLinearGradient(0, -0.55 * r, 0, r);
+    ['#ff6b8a', '#ffb347', '#ffe066', '#7ee08a', '#6bc5ff', '#c58bff'].forEach((c, i) => gr.addColorStop(i / 5, c));
+    g.fillStyle = gr;
+  } else g.fillStyle = it.glit === 'gold' ? '#f2c14e' : '#cdd6e4';
+  g.fill();
+  g.save(); g.clip();
+  glitterOverlay(g, { seed: it.seed, g: it.glit }, r);
+  const gl = g.createLinearGradient(-0.74 * r, 0, 0.74 * r, 0);
+  gl.addColorStop(0, 'rgba(255,255,255,0.45)'); gl.addColorStop(0.4, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(20,10,40,0.25)');
+  g.fillStyle = gl; g.fillRect(-r, -r, 2 * r, 2 * r);
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.roundRect(-0.55 * r, -0.35 * r, 0.16 * r, 0.95 * r, 0.08 * r); g.fill();
+  g.restore();
+  body(); g.lineWidth = r * 0.08; g.strokeStyle = 'rgba(59,39,82,0.4)'; g.stroke();
+  g.beginPath(); g.roundRect(-0.64 * r, -0.95 * r, 1.28 * r, 0.44 * r, 0.12 * r);
+  const lid = g.createLinearGradient(0, -0.95 * r, 0, -0.5 * r);
+  lid.addColorStop(0, '#ff9ccb'); lid.addColorStop(1, '#e0458d');
+  g.fillStyle = lid; g.fill(); g.lineWidth = r * 0.07; g.stroke();
+  g.fillStyle = '#fff';
+  twinkle(g, 0.62 * r, -0.95 * r, r * 0.35 * Math.max(0, Math.sin(T * 3 + it.seed % 7)));
+  g.restore();
+}
+function dropPath(g, r) {
+  g.beginPath();
+  g.moveTo(0, -1.3 * r);
+  g.bezierCurveTo(0.35 * r, -0.75 * r, 0.85 * r, -0.2 * r, 0.85 * r, 0.25 * r);
+  g.arc(0, 0.25 * r, 0.85 * r, 0, Math.PI);
+  g.bezierCurveTo(-0.85 * r, -0.2 * r, -0.35 * r, -0.75 * r, 0, -1.3 * r);
+  g.closePath();
+}
+function drawDrop(g, it, x, y, r, rot, lift) {
+  specialShadow(g, x, y, r, lift, r * 0.85, r * 0.3);
+  g.save(); g.translate(x, y); g.rotate(rot);
+  dropPath(g, r); g.fillStyle = rgb(COLORS[it.c].rgb); g.fill();
+  g.save(); g.clip();
+  radialShade(g, 0, 0.2 * r, LIGHT[0], LIGHT[1], r, r * 1.3);
+  glintAt(g, -0.38 * r, -0.05 * r, r * 0.22, LIGHT[0], LIGHT[1]);
+  g.restore();
+  dropPath(g, r); g.lineWidth = r * 0.07; g.strokeStyle = 'rgba(25,15,45,0.35)'; g.stroke();
+  g.restore();
+}
+function drawSheet(g, it, x, y, r, rot, lift) {
+  specialShadow(g, x, y + r * 0.05, r, lift, r * 1.05, r * 0.4);
+  g.save(); g.translate(x, y); g.rotate(rot);
+  const s = 0.95 * r, c = 0.58 * r;
+  g.beginPath(); g.moveTo(-s, -s); g.lineTo(s, -s); g.lineTo(s, s - c); g.lineTo(s - c, s); g.lineTo(-s, s); g.closePath();
+  g.lineJoin = 'round'; g.fillStyle = '#fffdf8'; g.fill();
+  g.lineWidth = r * 0.06; g.strokeStyle = 'rgba(59,39,82,0.22)'; g.stroke();
+  g.beginPath(); g.moveTo(s, s - c); g.lineTo(s - c, s); g.lineTo(s - c * 0.95, s - c * 0.95); g.closePath();
+  g.fillStyle = '#e6dcef'; g.fill(); g.stroke();
+  drawSticker(g, it.k, -0.06 * r, -0.06 * r, r * 0.6);
+  g.restore();
+}
+
+/* ================= pendants ================= */
+// kindDa is the Danish name for the aria-labels; a compound with vedhæng is neuter, so always "et ...vedhæng"
+const PENDANTS = [
+  { kind: 'heart', kindDa: 'hjertevedhæng' }, { kind: 'star', kindDa: 'stjernevedhæng' },
+  { kind: 'moon', kindDa: 'månevedhæng' }, { kind: 'flower', kindDa: 'blomstervedhæng' },
+  { kind: 'shell', kindDa: 'muslingeskal-vedhæng' }, { kind: 'crystal', kindDa: 'krystalvedhæng' },
+  { kind: 'butterfly', kindDa: 'sommerfuglevedhæng' }, { kind: 'unicorn', kindDa: 'enhjørningevedhæng' },
+];
+const PEND_TOP = { heart: -0.82, star: -1.12, moon: -1.0, flower: -1.1, shell: -0.86, crystal: -1.12, butterfly: -0.78, unicorn: -1.02 };
+// where a sticker goes on each pendant (in pendant radii): on the main part, clear of the details
+const STICKER_AT = { heart: [0.3, 0.12], star: [0, 0.08], moon: [-0.52, 0.3], flower: [0.34, 0.46], shell: [0.26, 0.04], crystal: [0.2, 0.42], butterfly: [0.5, -0.26], unicorn: [0.44, 0.52] };
+const GOLD = '#e2b13c';
+const mix = (c, to, k) => c.map((v, i) => Math.round(v + (to[i] - v) * k));
+// deco: what the specials have done to the pendant. {c: paint colour, g: glitter, gs: glitter seed, k: sticker}
+const NO_DECO = {};
+function glitterDots(g, deco, R) {
+  const rnd = mulberry32(deco.gs || 7), pal = GLITTER[deco.g];
+  for (let i = 0; i < 70; i++) {
+    const x = (rnd() * 2 - 1) * 1.3 * R, y = (rnd() * 2 - 1) * 1.3 * R, s = R * (0.03 + rnd() * 0.045);
+    g.fillStyle = pal[i % pal.length]; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill();
+  }
+}
+// main() builds the outline; it's called again after the glitter, which needs paths of its own
+function fillShaded(g, main, col, ext, deco, R, cx = 0, cy = 0, rim = null, rimW = 0) {
+  main(); g.fillStyle = rgb(col); g.fill();
+  g.save(); g.clip(); radialShade(g, cx, cy, LIGHT[0], LIGHT[1], ext * 0.8, ext);
+  if (deco.g) glitterDots(g, deco, R);
+  g.restore();
+  main();
+  if (rim) { g.lineWidth = rimW; g.strokeStyle = rim; g.stroke(); }
+  g.lineWidth = Math.max(1, ext * 0.04); g.strokeStyle = 'rgba(25,15,45,0.35)'; g.stroke();
+}
+function drawPendant(g, kind, x, y, R, tilt = 0, shadow = 0, deco = NO_DECO) {
+  if (shadow) {   // a soft shadow on the felt, cast down and to the right
+    g.fillStyle = `rgba(28,46,40,${shadow})`; g.beginPath(); g.ellipse(x + R * 0.18, y + R * 0.3, R * 0.72, R * 0.78, 0, 0, TAU); g.fill();
+  }
+  g.save(); g.translate(x, y); g.rotate(tilt);
+  // the bail: a small gold ring at the top
+  const by = PEND_TOP[kind] * R - 0.16 * R;
+  g.beginPath(); g.arc(0, by, 0.2 * R, 0, TAU); g.lineWidth = 0.1 * R; g.strokeStyle = '#b8862a'; g.stroke();
+  g.lineWidth = 0.05 * R; g.strokeStyle = '#ffe08a'; g.stroke();
+  const paint = deco.c != null ? COLORS[deco.c].rgb : null;
+  const main = (col, fallback) => paint ? col(paint) : fallback;   // paint changes the main part, never the details
+  const glitterIn = path => { if (deco.g) { g.save(); path(); g.clip(); glitterDots(g, deco, R); g.restore(); } };
+  switch (kind) {
+    case 'heart': {
+      const body = () => { g.beginPath(); heartTo(g, 0, 0.02 * R, R * 0.95); };
+      fillShaded(g, body, main(c => c, [255, 79, 123]), R * 1.35, deco, R, 0, 0, GOLD, R * 0.1);
+      glintAt(g, -0.4 * R, -0.35 * R, R * 0.18, LIGHT[0], LIGHT[1]);
+      break;
+    }
+    case 'star': {
+      const p = starPts(0, 0, R * 1.12, R * 0.52), body = () => { g.beginPath(); polyTo(g, p); };
+      body(); g.fillStyle = rgb(main(c => c, [255, 200, 61])); g.fill();
+      facetShade(g, p, 0, 0, LIGHT[0], LIGHT[1], 1.1);
+      glitterIn(body);
+      body(); g.lineJoin = 'round'; g.lineWidth = R * 0.05; g.strokeStyle = paint ? 'rgba(25,15,45,0.4)' : 'rgba(120,70,10,0.5)'; g.stroke();
+      glintAt(g, -0.18 * R, -0.2 * R, R * 0.12, LIGHT[0], LIGHT[1]);
+      break;
+    }
+    case 'moon': {
+      const body = () => { g.save(); g.scale(1.05, 1.05); g.translate(-0.1 * R, 0); beadPath(g, 'moon', R); g.restore(); };
+      fillShaded(g, body, main(c => c, [205, 218, 242]), R * 1.3, deco, R, -0.3 * R, 0, paint ? rgb(mix(paint, [20, 12, 36], 0.25)) : '#aeb9d0', R * 0.06);
+      g.fillStyle = '#ffd84a'; g.beginPath(); polyTo(g, starPts(0.55 * R, -0.05 * R, 0.3 * R, 0.13 * R)); g.fill();
+      g.lineWidth = R * 0.03; g.strokeStyle = 'rgba(120,70,10,0.5)'; g.stroke();
+      glintAt(g, -0.55 * R, -0.45 * R, R * 0.14, LIGHT[0], LIGHT[1]);
+      break;
+    }
+    case 'flower': {
+      const col = main(c => c, [255, 140, 192]);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + i * TAU / 5, px = Math.cos(a) * 0.56 * R, py = Math.sin(a) * 0.56 * R;
+        fillShaded(g, () => { g.beginPath(); g.arc(px, py, 0.5 * R, 0, TAU); }, col, R * 0.55, deco, R, px, py);
+      }
+      fillShaded(g, () => { g.beginPath(); g.arc(0, 0, 0.36 * R, 0, TAU); }, [255, 214, 70], R * 0.4, NO_DECO, R);
+      glintAt(g, -0.12 * R, -0.13 * R, R * 0.1, LIGHT[0], LIGHT[1]);
+      break;
+    }
+    case 'shell': {
+      const cx = 0, cy = 0.78 * R, fr = 1.55 * R, a0 = -Math.PI * 0.83, a1 = -Math.PI * 0.17, n = 7;
+      const edge = i => { const a = lerp(a0, a1, i / n); return [cx + Math.cos(a) * fr, cy + Math.sin(a) * fr]; };
+      const body = () => {
+        g.beginPath(); g.moveTo(cx, cy);
+        const e0 = edge(0); g.lineTo(e0[0], e0[1]);
+        for (let i = 0; i < n; i++) {
+          const am = lerp(a0, a1, (i + 0.5) / n), q = [cx + Math.cos(am) * fr * 1.12, cy + Math.sin(am) * fr * 1.12], e = edge(i + 1);
+          g.quadraticCurveTo(q[0], q[1], e[0], e[1]);
+        }
+        g.closePath();
+      };
+      const col = main(c => c, [255, 198, 172]);
+      fillShaded(g, body, col, R * 1.5, deco, R, 0, -0.1 * R);
+      g.strokeStyle = paint ? `rgba(${mix(paint, [20, 12, 36], 0.55).join(',')},0.5)` : 'rgba(170,90,70,0.45)'; g.lineWidth = R * 0.05;
+      for (let i = 1; i < n; i++) { const e = edge(i); g.beginPath(); g.moveTo(cx, cy); g.lineTo(lerp(cx, e[0], 0.95), lerp(cy, e[1], 0.95)); g.stroke(); }
+      fillShaded(g, () => { g.beginPath(); g.roundRect(-0.32 * R, 0.62 * R, 0.64 * R, 0.26 * R, 0.08 * R); }, paint ? mix(paint, [20, 12, 36], 0.12) : [255, 182, 160], R * 0.4, NO_DECO, R, 0, 0.75 * R);
+      g.fillStyle = 'rgba(180,220,255,0.25)'; g.beginPath(); g.ellipse(0.2 * R, -0.2 * R, 0.5 * R, 0.3 * R, -0.4, 0, TAU); g.fill();
+      glintAt(g, -0.45 * R, -0.35 * R, R * 0.14, LIGHT[0], LIGHT[1]);
+      break;
+    }
+    case 'crystal': {
+      const p = [[0, -1.12 * R], [0.72 * R, -0.42 * R], [0.58 * R, 0.62 * R], [0, 1.08 * R], [-0.58 * R, 0.62 * R], [-0.72 * R, -0.42 * R]];
+      const body = () => { g.beginPath(); polyTo(g, p); };
+      body(); g.fillStyle = rgb(main(c => c, [186, 150, 255])); g.fill();
+      facetShade(g, p, 0, -0.15 * R, LIGHT[0], LIGHT[1], 1.2);
+      const inner = [[0, -0.6 * R], [0.34 * R, -0.18 * R], [0, 0.35 * R], [-0.34 * R, -0.18 * R]];
+      g.beginPath(); polyTo(g, inner); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fill();
+      glitterIn(body);
+      body(); g.lineJoin = 'round'; g.lineWidth = R * 0.06; g.strokeStyle = GOLD; g.stroke();
+      glintAt(g, -0.3 * R, -0.5 * R, R * 0.13, LIGHT[0], LIGHT[1]);
+      break;
+    }
+    case 'butterfly': {
+      // painted, the top wings take the paint and the bottom ones a lighter shade of it
+      const top = main(c => c, [160, 104, 255]), low = main(c => mix(c, [255, 255, 255], 0.35), [90, 176, 255]);
+      for (const s of [-1, 1]) {
+        fillShaded(g, () => { g.beginPath(); g.ellipse(s * 0.48 * R, -0.28 * R, 0.56 * R, 0.44 * R, s * -0.5, 0, TAU); }, top, R * 0.65, deco, R, s * 0.48 * R, -0.28 * R);
+        fillShaded(g, () => { g.beginPath(); g.ellipse(s * 0.4 * R, 0.36 * R, 0.38 * R, 0.32 * R, s * 0.5, 0, TAU); }, low, R * 0.45, deco, R, s * 0.4 * R, 0.36 * R);
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.beginPath(); g.arc(s * 0.6 * R, -0.36 * R, 0.12 * R, 0, TAU); g.arc(s * 0.4 * R, 0.4 * R, 0.08 * R, 0, TAU); g.fill();
+      }
+      fillShaded(g, () => { g.beginPath(); g.roundRect(-0.1 * R, -0.62 * R, 0.2 * R, 1.18 * R, 0.1 * R); }, [80, 48, 100], R * 0.4, NO_DECO, R);
+      g.lineWidth = R * 0.05; g.strokeStyle = '#50306a'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-0.04 * R, -0.6 * R); g.quadraticCurveTo(-0.2 * R, -0.85 * R, -0.3 * R, -0.8 * R);
+      g.moveTo(0.04 * R, -0.6 * R); g.quadraticCurveTo(0.2 * R, -0.85 * R, 0.3 * R, -0.8 * R); g.stroke();
+      break;
+    }
+    case 'unicorn': {
+      fillShaded(g, () => { g.beginPath(); g.ellipse(0, 0, 0.84 * R, R, 0, 0, TAU); }, main(c => c, [200, 172, 255]), R * 1.1, deco, R, 0, 0, GOLD, R * 0.13);
+      // a white unicorn head in profile, like a cameo
+      const head = [[-0.36, 0.78], [-0.46, 0.15], [-0.32, -0.3], [-0.12, -0.46], [-0.06, -0.66], [0.04, -0.46], [0.22, -0.38], [0.48, -0.12], [0.56, 0.05], [0.46, 0.2], [0.16, 0.2], [0.18, 0.78]].map(([a, b]) => [a * R, b * R]);
+      g.save(); g.beginPath(); g.ellipse(0, 0, 0.78 * R, 0.94 * R, 0, 0, TAU); g.clip();
+      g.beginPath(); g.moveTo(head[0][0], head[0][1]);
+      for (let i = 1; i < head.length - 1; i++) { const m = [(head[i][0] + head[i + 1][0]) / 2, (head[i][1] + head[i + 1][1]) / 2]; g.quadraticCurveTo(head[i][0], head[i][1], m[0], m[1]); }
+      g.lineTo(head[head.length - 1][0], head[head.length - 1][1]); g.closePath();
+      g.fillStyle = '#fffaf4'; g.fill();
+      // a faint outline keeps the head visible on a white or light background
+      g.lineWidth = R * 0.03; g.strokeStyle = 'rgba(59,39,82,0.25)'; g.stroke();
+      g.lineWidth = R * 0.11; g.lineCap = 'round';
+      ['#ff7aa8', '#ffc85a', '#7ad3ff'].forEach((c, i) => {
+        g.strokeStyle = c; g.beginPath();
+        g.moveTo(-0.22 * R + i * 0.02 * R, -0.36 * R + i * 0.16 * R); g.quadraticCurveTo(-0.52 * R, -0.05 * R + i * 0.2 * R, -0.42 * R, 0.4 * R + i * 0.16 * R); g.stroke();
+      });
+      g.restore();
+      g.beginPath(); g.moveTo(0.1 * R, -0.44 * R); g.lineTo(0.22 * R, -0.4 * R); g.lineTo(0.36 * R, -0.86 * R); g.closePath();
+      g.fillStyle = '#ffd34d'; g.fill(); g.lineWidth = R * 0.03; g.strokeStyle = '#b8862a'; g.stroke();
+      g.fillStyle = '#3b2752'; g.beginPath(); g.arc(0.2 * R, -0.18 * R, 0.05 * R, 0, TAU); g.fill();
+      glintAt(g, -0.45 * R, -0.55 * R, R * 0.13, LIGHT[0], LIGHT[1]);
+      break;
+    }
+  }
+  if (deco.k) { const [sx, sy] = STICKER_AT[kind]; drawSticker(g, deco.k, sx * R, sy * R, R * 0.36); }
+  if (deco.g) {   // glitter catches the light now and then
+    g.fillStyle = '#fff';
+    const ph = (deco.gs || 0) % 100 / 16;
+    twinkle(g, -0.42 * R, -0.3 * R, R * 0.3 * Math.max(0, Math.sin(T * 3.2 + ph)));
+    twinkle(g, 0.38 * R, 0.3 * R, R * 0.26 * Math.max(0, Math.sin(T * 2.6 + ph + 2)));
+    twinkle(g, 0.05 * R, -0.62 * R, R * 0.22 * Math.max(0, Math.sin(T * 2.9 + ph + 4)));
+  }
+  g.restore();
+}
+
+/* ================= sound ================= */
+// sound volume: set so a typical sound effect peaks about 10 dB below full scale, with the limiter catching the loud ones
+// (measured with the game check's --loud option). The voice isn't affected: speech doesn't go through Web Audio.
+const VOLUME = 2.3;
+const AC = { ctx: null, master: null, muted: false, noise: null, last: {} };
+try { AC.muted = localStorage.getItem('nm-muted') === '1'; } catch (e) { /* storage unavailable */ }
+function ensureAudio() {
+  if (!AC.ctx) {
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return null;
+    AC.ctx = new A(); AC.master = AC.ctx.createGain(); AC.master.gain.value = AC.muted ? 0 : VOLUME;
+    const lim = AC.ctx.createDynamicsCompressor();   // a limiter, so many sounds at once can't distort
+    lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.15;
+    AC.master.connect(lim); lim.connect(AC.ctx.destination);
+    AC.noise = AC.ctx.createBuffer(1, AC.ctx.sampleRate * 0.5, AC.ctx.sampleRate);
+    const nd = AC.noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  if (AC.ctx.state === 'suspended') AC.ctx.resume().catch(() => {});
+  return AC.ctx;
+}
+function tone(f0, f1, t, dur, type, vol) {
+  const c = AC.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(AC.master); o.start(t); o.stop(t + dur + 0.05);
+}
+function hush(t, dur, type, f0, f1, vol, q = 1, attack = 0.01) {
+  const c = AC.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AC.noise; s.loop = true;
+  f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(AC.master); s.start(t); s.stop(t + dur + 0.05);
+}
+// each bead shape has its own note, so ears get a hint too
+const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+const COOLDOWN = { land: 0.03, pick: 0.04, pop: 0.08, throw: 0.3, jingle: 0.3 };
+function sfx(name, arg) {
+  const c = AC.ctx;
+  if (!c || AC.muted || c.state !== 'running') return;
+  const now = c.currentTime, cd = COOLDOWN[name] || 0;
+  if (cd && now - (AC.last[name] ?? -9) < cd) return;
+  AC.last[name] = now;
+  const t = now + 0.005;
+  switch (name) {
+    case 'pick': { const f = NOTES[arg] || 880; tone(f, f * 1.01, t, 0.28, 'sine', 0.2); tone(f * 2, f * 2, t, 0.12, 'triangle', 0.05); hush(t, 0.03, 'highpass', 5000, 5000, 0.06); break; }
+    case 'throw': hush(t, 0.35, 'bandpass', 500, 3000, 0.16, 1.2, 0.05); break;
+    case 'land': tone(rand(2300, 3600), rand(2000, 3000), t, 0.05, 'triangle', 0.045); break;
+    case 'pop': tone(760, 170, t, 0.15, 'sine', 0.3); hush(t, 0.05, 'bandpass', 1600, 800, 0.14, 3); break;
+    case 'glitter': { const fs = Array.from({ length: 8 }, () => rand(2000, 4400)).sort((a, b) => a - b); fs.forEach((f, i) => tone(f, f, t + i * 0.035, 0.22, 'sine', 0.05)); break; }
+    case 'paint': tone(1150, 300, t, 0.13, 'sine', 0.22); tone(480, 900, t + 0.11, 0.09, 'sine', 0.12); break;
+    case 'sticker': hush(t, 0.09, 'highpass', 3200, 1500, 0.14); tone(1500, 1500, t + 0.06, 0.06, 'triangle', 0.1); break;
+    case 'pendant': tone(784, 784, t, 0.35, 'triangle', 0.14); tone(1175, 1175, t + 0.09, 0.45, 'sine', 0.12); break;
+    case 'clasp': tone(2200, 1800, t, 0.05, 'triangle', 0.14); tone(1600, 1400, t + 0.06, 0.06, 'triangle', 0.1); break;
+    case 'fanfare':
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, f, t + i * 0.12, 0.55, 'triangle', 0.14));
+      [1319, 1568].forEach((f, i) => tone(f, f, t + 0.5 + i * 0.06, 0.8, 'sine', 0.08));
+      break;
+    case 'jingle': for (let i = 0; i < 6; i++) tone(rand(1800, 3300), rand(1700, 3200), t + rand(0, 0.3), 0.4, 'sine', 0.05); break;
+  }
+}
+
+/* ================= voice: only when a necklace is finished ================= */
+const VOICE_LANG = DA ? 'da-DK' : 'en-GB';
+let voice = null;
+// Browsers don't report a voice's gender, so known voice names decide.
+// British and Danish names, and the codes of Android's voices ("en-gb-x-gba").
+const FEMALE = /female|samantha|karen|moira|tessa|victoria|fiona|allison|ava|susan|zira|aria|jenny|michelle|hazel|libby|sonia|maisie|kate|serena|stephanie|martha|natasha|google us english|sara|helle|christel|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|kfm|sfp|vfb)/i;
+const MALE = /\bmale\b|daniel|alex|fred|david|\bmark\b|guy|ryan|george|james|aaron|arthur|oliver|rishi|thomas|magnus|jeppe|-x-(iol|iom|tpd|gbb|gbd|rjs|nmm)/i;
+function pickVoice() {
+  const lang = v => (v.lang || '').replace('_', '-');
+  const pre = VOICE_LANG.slice(0, 2);
+  let best = null, bestScore = -1e9;
+  for (const v of speechSynthesis.getVoices()) {
+    if (!lang(v).startsWith(pre)) continue;
+    const id = v.name + ' ' + v.voiceURI;
+    const score = (lang(v).toLowerCase() === VOICE_LANG.toLowerCase() ? 5 : 0) + (v.localService ? 1 : 0) + (FEMALE.test(id) ? 4 : 0) - (MALE.test(id) ? 6 : 0);
+    if (score > bestScore) { best = v; bestScore = score; }
+  }
+  voice = best;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+let sayTimer = 0, lastUtterance = null;
+function say(text, interrupt = true) {
+  if (AC.muted || !('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = VOICE_LANG; if (voice) u.voice = voice;
+    u.rate = 0.9; u.pitch = 1.15;
+    lastUtterance = u;   // keep a reference: Chrome can drop an utterance that gets garbage-collected mid-speech
+    const speak = () => { try { speechSynthesis.speak(u); } catch (e) { /* speech unavailable */ } };
+    if (interrupt) clearTimeout(sayTimer);
+    if (interrupt && (speechSynthesis.speaking || speechSynthesis.pending)) {
+      // Android Chrome swallows an utterance spoken straight after cancel(), so let the cancel settle first.
+      speechSynthesis.cancel();
+      sayTimer = setTimeout(speak, 120);
+    } else speak();
+  } catch (e) { /* speech unavailable */ }
+}
+const PRAISE = DA
+  ? ['Flot!', 'Hvor er den flot!', 'Den skinner!', 'Smuk!', 'Fantastisk!', 'Jeg elsker den!']
+  : ['Good job!', 'So pretty!', 'Shiny!', 'Beautiful!', 'Wonderful!', 'I love it!'];
+
+/* ================= sparkles ================= */
+const sparks = [];
+function sparkle(x, y, n, spread) {
+  const cols = ['#ffd23f', '#ff8fb1', '#8fd3ff', '#b28dff', '#ffffff'];
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), v = rand(0.4, 1) * spread;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spread * 0.3, life: 0, max: rand(0.6, 1.1), rot: rand(0, TAU), vr: rand(-4, 4), s: rand(4, 9), c: cols[i % cols.length] });
+  }
+}
+function updateSparks(dt) {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.life += dt;
+    if (p.life >= p.max) { sparks.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; p.vx *= 0.97; p.rot += p.vr * dt;
+  }
+}
+function drawSparks(g) {
+  for (const p of sparks) {
+    const f = p.life / p.max;
+    g.globalAlpha = 1 - f * f; g.fillStyle = p.c;
+    g.beginPath(); polyTo(g, starPts(p.x, p.y, p.s, p.s * 0.45).map(([x, y]) => {
+      const dx = x - p.x, dy = y - p.y, c = Math.cos(p.rot), s = Math.sin(p.rot);
+      return [p.x + dx * c - dy * s, p.y + dx * s + dy * c];
+    })); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+/* ================= saved data ================= */
+// the wall keeps the newest MAX_WALL necklaces: when it's full, the oldest is deleted
+const WALL_KEY = 'nm-wall-v1', CURRENT_KEY = 'nm-current-v1', MAX_WALL = 30;
+const cleanBead = b => {
+  const o = { s: b.s, c: b.c, seed: b.seed };
+  if (b.g) o.g = b.g; if (b.p) o.p = { c: b.p.c, t: b.p.t }; if (b.k) o.k = b.k;
+  return o;
+};
+const validBead = b => b && Number.isInteger(b.s) && b.s >= 0 && b.s < SHAPES.length && Number.isInteger(b.c) && b.c >= 0 && b.c < COLORS.length;
+// keeps only decorations this version knows how to draw; necklaces saved before pendants had them get none
+const cleanDeco = d => {
+  const o = {};
+  if (!d || typeof d !== 'object') return o;
+  if (Number.isInteger(d.c) && d.c >= 0 && d.c < COLORS.length) o.c = d.c;
+  if (GLITTER[d.g]) { o.g = d.g; o.gs = Number.isInteger(d.gs) ? d.gs : 7; }
+  if (STICKERS.includes(d.k)) o.k = d.k;
+  return o;
+};
+function load(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; } }
+function store(key, v) { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* storage full or unavailable */ } }
+let wall = load(WALL_KEY, []);
+if (!Array.isArray(wall)) wall = [];
+wall = wall.filter(n => n && PENDANTS[n.pendant] && Array.isArray(n.beads) && n.beads.every(validBead)).slice(0, MAX_WALL);
+function saveCurrent() { store(CURRENT_KEY, pendant === null ? null : { pendant, deco: cleanDeco(deco), beads: beads.map(cleanBead) }); }
+
+/* ================= state ================= */
+let T = 0, DPR = 1;
+let pendant = null;            // index into PENDANTS
+let deco = {};                 // the pendant's paint, glitter and sticker (see drawPendant)
+let beads = [];                // on the string, nearest the pendant first
+let items = [];                // loose beads and specials in the tray
+let trail = [];                // where the pendant has been, newest first
+const P = { x: 0, y: 0, tilt: 0, vt: 0 };
+let W = 1, H = 1, r = 14, R = 32, R0 = 90;
+let drag = null, finish = null, neckPos = [];
+let btn = { x: 0, y: 0, rad: 0 };
+let lastThrow = -9;
+const tray = $('tray'), tg = tray.getContext('2d');
+const felt = document.createElement('canvas');
+
+function showScreen(id) {
+  for (const s of ['pick', 'play', 'wall']) $(s).hidden = s !== id;
+  if (id === 'play') resizeTray();
+}
+
+/* ================= the tray ================= */
+function makeFelt() {
+  felt.width = Math.round(W * DPR); felt.height = Math.round(H * DPR);
+  const g = felt.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const gr = g.createRadialGradient(W * 0.45, H * 0.4, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+  gr.addColorStop(0, '#8eaca4'); gr.addColorStop(1, '#6d8b83');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const rnd = mulberry32(11);
+  for (let i = 0; i < W * H / 60; i++) {
+    g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(20,40,35,0.07)';
+    g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 1.5, 1 + rnd() * 1.5);
+  }
+  // shade the inside edge, as if the wooden rim casts a shadow
+  const e = 22;
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, 0, e, 0, 0, W, e], [0, H, 0, H - e, 0, H - e, W, e], [0, 0, e, 0, 0, 0, e, H], [W, 0, W - e, 0, W - e, 0, e, H]]) {
+    const lg = g.createLinearGradient(x0, y0, x1, y1);
+    lg.addColorStop(0, 'rgba(30,45,40,0.35)'); lg.addColorStop(1, 'rgba(30,45,40,0)');
+    g.fillStyle = lg; g.fillRect(rx, ry, rw, rh);
+  }
+}
+function resizeTray() {
+  const b = tray.getBoundingClientRect();
+  if (b.width < 2 || b.height < 2) return;
+  const oldW = W, oldH = H;
+  W = b.width; H = b.height;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  tray.width = Math.round(W * DPR); tray.height = Math.round(H * DPR);
+  r = clamp(Math.min(W, H) * 0.03, 13, 19); R = r * 2.3; R0 = Math.min(W, H) * 0.22;
+  if (oldW > 2 && (oldW !== W || oldH !== H)) {
+    const sx = W / oldW, sy = H / oldH;
+    P.x *= sx; P.y *= sy;
+    for (const q of trail) { q.x *= sx; q.y *= sy; }
+    for (const it of items) { it.x *= sx; it.y *= sy; it.sx *= sx; it.sy *= sy; }
+  }
+  const bb = $('throw').getBoundingClientRect();
+  btn = { x: bb.left + bb.width / 2 - b.left, y: bb.top + bb.height / 2 - b.top, rad: bb.width / 2 };
+  makeFelt();
+}
+new ResizeObserver(() => { if (!$('play').hidden) resizeTray(); }).observe(tray);
+
+function seedTrail() {
+  trail = [];
+  // the string starts out curled in a loose spiral under the pendant
+  const cx = P.x, cy = P.y + R0;
+  for (let s = 3; s < R0 * TAU * 1.6; s += 3) {
+    const th = -Math.PI / 2 + s / R0, rad = R0 * (1 - 0.14 * (s / (R0 * TAU)));
+    trail.push({ x: cx + Math.cos(th) * rad, y: cy + Math.sin(th) * rad });
+  }
+}
+function needLength() {
+  let n = R * 1.15 + 10 * r;
+  for (const b of beads) n += beadLen(b) * r;
+  return Math.max(n, R0 * 4);
+}
+function trimTrail() {
+  const need = needLength();
+  let acc = 0, px = P.x, py = P.y;
+  for (let i = 0; i < trail.length; i++) {
+    const q = trail[i]; acc += Math.hypot(q.x - px, q.y - py); px = q.x; py = q.y;
+    if (acc > need) { trail.length = i + 1; return; }
+  }
+}
+function pointAt(d) {
+  let px = P.x, py = P.y, acc = 0;
+  for (let i = 0; i < trail.length; i++) {
+    const q = trail[i], sl = Math.hypot(q.x - px, q.y - py);
+    if (sl > 0 && acc + sl >= d) { const t = (d - acc) / sl; return { x: px + (q.x - px) * t, y: py + (q.y - py) * t, a: Math.atan2(q.y - py, q.x - px) }; }
+    acc += sl; px = q.x; py = q.y;
+  }
+  let dx = 0, dy = 1;
+  if (trail.length >= 2) {
+    const a = trail[trail.length - 2], b = trail[trail.length - 1], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    dx = (b.x - a.x) / l; dy = (b.y - a.y) / l;
+  }
+  return { x: px + dx * (d - acc), y: py + dy * (d - acc), a: Math.atan2(dy, dx) };
+}
+function beadTargets() {
+  const out = []; let cum = R * 1.15;
+  for (const b of beads) { const l = beadLen(b) * r; out.push(cum + l / 2); cum += l; }
+  return out;
+}
+
+/* ---- throwing beads in ---- */
+function placeSpot(minD, avoid) {
+  const m = r * 2.4;
+  let best = null, bestScore = -1;
+  for (let i = 0; i < 40; i++) {
+    const x = rand(m, W - m), y = rand(m, H - m);
+    if (Math.hypot(x - btn.x, y - btn.y) < btn.rad + r * 3) continue;
+    let d = Math.hypot(x - P.x, y - P.y) - R * 2.2;
+    for (const o of avoid) d = Math.min(d, Math.hypot(x - o.x, y - o.y) - minD);
+    if (d >= 0) return { x, y };
+    if (d > bestScore || !best) { bestScore = d; best = { x, y }; }
+  }
+  return best || { x: W / 2, y: H / 2 };
+}
+function newItem(kind, data, from, to, delay, arc) {
+  return {
+    kind, ...data, x: to.x, y: to.y, sx: from.x, sy: from.y, t: 0, delay, dur: rand(0.5, 0.72),
+    arc, rot: rand(-0.6, 0.6), spin: rand(-6, 6), z: 0, landed: false, bounce: 0, leaving: 0, noPick: 0, seed: newSeed(),
+  };
+}
+function throwBeads() {
+  if (finish || T - lastThrow < 0.4) return;
+  lastThrow = T;
+  for (const it of items) if (!it.leaving) it.leaving = 0.001;
+  const list = [];
+  const recent = beads.slice(-6);
+  // a couple of beads always match the necklace, so a pattern can carry on
+  const matches = recent.length ? 2 + (Math.random() < 0.4 ? 1 : 0) : 0;
+  for (let i = 0; i < matches; i++) { const b = pick(recent); list.push(['bead', { s: b.s, c: b.c }]); }
+  const n = 8 + (Math.random() < 0.5 ? 1 : 0) + (Math.random() < 0.35 ? 1 : 0);
+  while (list.length < n) list.push(['bead', { s: randInt(SHAPES.length), c: randInt(COLORS.length) }]);
+  const specials = 1 + (Math.random() < 0.45 ? 1 : 0);
+  for (let i = 0; i < specials; i++) {
+    const k = randInt(3);
+    // each one is different from what the pendant already has, so picking it up always changes something
+    if (k === 0) list.push(['jar', { glit: pick(Object.keys(GLITTER).filter(x => x !== deco.g)) }]);
+    else if (k === 1) list.push(['drop', { c: pick([...COLORS.keys()].filter(x => x !== deco.c)) }]);
+    else list.push(['sheet', { k: pick(STICKERS.filter(x => x !== deco.k)) }]);
+  }
+  for (let i = list.length - 1; i > 0; i--) { const j = randInt(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+  const placed = [];
+  list.forEach(([kind, data], i) => {
+    const to = placeSpot(r * 4.6, placed); placed.push(to);
+    items.push(newItem(kind, data, { x: btn.x, y: btn.y }, to, 0.08 + i * 0.035, Math.max(60, H * 0.28)));
+  });
+  sfx('throw');
+}
+
+/* ---- picking things up ---- */
+function collect(it) {
+  if (it.kind === 'bead') {
+    if (beads.length >= NECKLACE) return false;
+    const t = beadTargets(), l = beadLen(it) * r;
+    const d = (t.length ? t[t.length - 1] + beadLen(beads[beads.length - 1]) * r / 2 : R * 1.15) + l / 2;
+    beads.push({ s: it.s, c: it.c, seed: newSeed(), arr: 0, fx: it.x, fy: it.y - it.z, d });
+    sfx('pick', it.s);
+    updateCount(true); saveCurrent();
+    return true;
+  }
+  // specials decorate the pendant: one of each kind, and a new one replaces the old
+  if (it.kind === 'jar') { deco.g = it.glit; deco.gs = newSeed(); sfx('glitter'); }
+  if (it.kind === 'drop') { deco.c = it.c; sfx('paint'); }
+  if (it.kind === 'sheet') { deco.k = it.k; sfx('sticker'); }
+  sparkle(P.x, P.y, 12, 160);
+  P.vt += 4;   // a little wobble
+  saveCurrent();
+  return true;
+}
+function popBead(i) {
+  const lp = neckPos[i], b = beads[i];
+  beads.splice(i, 1);
+  // the gap closes: everything after it slides along the string
+  const from = { x: lp.x, y: lp.y };
+  let to = null;
+  for (let k = 0; k < 30; k++) {
+    const a = rand(0, TAU), d = rand(r * 3.5, r * 6.5), x = clamp(from.x + Math.cos(a) * d, r * 2.4, W - r * 2.4), y = clamp(from.y + Math.sin(a) * d, r * 2.4, H - r * 2.4);
+    if (Math.hypot(x - P.x, y - P.y) > R * 2.6 && Math.hypot(x - btn.x, y - btn.y) > btn.rad + r * 2) { to = { x, y }; break; }
+  }
+  to = to || placeSpot(r * 3, []);
+  const it = newItem('bead', { s: b.s, c: b.c }, from, to, 0, 40);
+  it.dur = 0.45; it.noPick = 1;
+  items.push(it);
+  sfx('pop');
+  updateCount(false); saveCurrent();
+}
+function updateItems(dt) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.leaving) { it.leaving += dt / 0.25; if (it.leaving >= 1) items.splice(i, 1); continue; }
+    if (it.delay > 0) { it.delay -= dt; continue; }
+    if (!it.landed) {
+      it.t = Math.min(1, it.t + dt / it.dur);
+      if (it.t >= 1) { it.landed = true; it.bounce = 0; sfx('land'); }
+    } else it.bounce += dt;
+    if (it.noPick > 0 && it.landed) it.noPick -= dt;
+  }
+}
+function itemPos(it) {
+  if (it.delay > 0) return null;
+  if (!it.landed) {
+    const k = easeOut(it.t);
+    return { x: lerp(it.sx, it.x, k), y: lerp(it.sy, it.y, k), z: Math.sin(Math.PI * it.t) * it.arc, rot: it.rot + (1 - k) * it.spin };
+  }
+  return { x: it.x, y: it.y, z: Math.abs(Math.sin(it.bounce * 9)) * 9 * Math.exp(-it.bounce * 7), rot: it.rot };
+}
+
+/* ---- pointer: drag the pendant, tap a bead to pop it off ---- */
+function localPt(e) { const b = tray.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+tray.addEventListener('pointerdown', e => {
+  ensureAudio();
+  if (finish) return;
+  e.preventDefault();
+  const [x, y] = localPt(e);
+  if (drag && drag.id !== e.pointerId) return;
+  try { tray.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+  const onPendant = Math.hypot(x - P.x, y - P.y) < R * 1.3;
+  drag = { id: e.pointerId, x, y, x0: x, y0: y, t0: T, mode: onPendant ? 'drag' : 'wait' };
+});
+tray.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const [x, y] = localPt(e);
+  drag.x = x; drag.y = y;
+  if (drag.mode === 'wait' && Math.hypot(x - drag.x0, y - drag.y0) > 10) drag.mode = 'drag';
+});
+function endPtr(e) {
+  if (!drag || drag.id !== e.pointerId) return;
+  if (drag.mode === 'wait' && T - drag.t0 < 0.35 && !finish) tapAt(drag.x, drag.y);
+  drag = null;
+}
+tray.addEventListener('pointerup', endPtr);
+tray.addEventListener('pointercancel', endPtr);
+function tapAt(x, y) {
+  // you can only pop what you can see: a loose bead lying on top blocks the tap
+  for (const it of items) {
+    if (it.leaving) continue;
+    const p = itemPos(it);
+    if (p && Math.hypot(x - p.x, y - p.y + p.z) < r * 1.25) return;
+  }
+  let best = -1, bd = 1e9;
+  beads.forEach((b, i) => {
+    const p = neckPos[i];
+    if (!p || b.arr < 1) return;
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d < r * 1.6 && d < bd) { bd = d; best = i; }
+  });
+  if (best >= 0) popBead(best);
+}
+
+/* ---- each frame ---- */
+function updatePlay(dt) {
+  if (drag && drag.mode === 'wait' && T - drag.t0 > 0.3) drag.mode = 'drag';
+  const ox = P.x;
+  if (drag && drag.mode === 'drag') {
+    let dx = drag.x - P.x, dy = drag.y - P.y;
+    const k = Math.min(1, dt * 16), maxStep = 1500 * dt;
+    dx *= k; dy *= k;
+    const l = Math.hypot(dx, dy);
+    if (l > maxStep) { dx *= maxStep / l; dy *= maxStep / l; }
+    P.x = clamp(P.x + dx, R * 0.8, W - R * 0.8); P.y = clamp(P.y + dy, R * 0.9, H - R * 0.8);
+  }
+  // the pendant leans into the way it's going
+  const vx = (P.x - ox) / Math.max(dt, 1e-3);
+  P.vt += (clamp(vx / 900, -0.35, 0.35) - P.tilt) * 90 * dt - P.vt * 9 * dt;
+  P.tilt += P.vt * dt;
+  const h = trail[0];
+  if (!h || Math.hypot(P.x - h.x, P.y - h.y) > 2.5) trail.unshift({ x: P.x, y: P.y });
+  updateItems(dt);
+  // only the centre of the pendant picks things up
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (!it.landed || it.leaving || it.noPick > 0) continue;
+    if (Math.hypot(it.x - P.x, it.y - P.y) < r * 1.05 && collect(it)) items.splice(i, 1);
+  }
+  const tg2 = beadTargets();
+  beads.forEach((b, i) => {
+    b.d += (tg2[i] - b.d) * Math.min(1, dt * 10);
+    if (b.arr < 1) b.arr = Math.min(1, b.arr + dt / 0.28);
+  });
+  trimTrail();
+  if (beads.length >= NECKLACE && beads.every(b => b.arr >= 1)) startFinish();
+}
+
+/* ---- a finished necklace closes into a loop ---- */
+const LOOP = (() => {
+  const N = 360, pts = [], cum = [0];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N * TAU, c = (1 - Math.cos(t)) / 2;
+    pts.push([0.62 * Math.sin(t) * (0.55 + 0.45 * c), c]);
+    if (i) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  }
+  return { pts, cum, per: cum[N], bottom: cum[N / 2] };
+})();
+function loopAt(s) {
+  const per = LOOP.per; s = ((s % per) + per) % per;
+  let lo = 0, hi = LOOP.cum.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LOOP.cum[m] <= s) lo = m; else hi = m; }
+  const a = LOOP.pts[lo], b = LOOP.pts[hi], t = (s - LOOP.cum[lo]) / ((LOOP.cum[hi] - LOOP.cum[lo]) || 1);
+  return { x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), a: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+// positions of the pendant and beads hanging as a closed loop from a point at the top
+function loopLayout(list, br, bR, cx, top, kind) {
+  let L = bR * 2.3;
+  for (const b of list) L += beadLen(b) * br;
+  const k = L / LOOP.per;
+  const map = p => ({ x: cx + p.x * k, y: top + p.y * k, a: p.a });
+  const out = []; let s = LOOP.bottom + bR * 1.15 / k;
+  for (const b of list) { const l = beadLen(b) * br / k; out.push(map(loopAt(s + l / 2))); s += l; }
+  const bottom = map(loopAt(LOOP.bottom));
+  return { beads: out, pendant: { x: bottom.x, y: bottom.y - PEND_TOP[kind] * bR + 0.16 * bR }, bail: bottom, height: k };
+}
+function startFinish() {
+  drag = null;
+  const kind = PENDANTS[pendant].kind;
+  let s = 1, lay = loopLayout(beads, r, R, W / 2, H * 0.08, kind);
+  const need = lay.height + R * 2.2;
+  s = Math.min(1.5, H * 0.86 / need, W * 0.8 / (lay.height * 1.0));
+  if (s !== 1) { lay = loopLayout(beads, r * s, R * s, W / 2, H * 0.08, kind); }
+  finish = { t: 0, s, lay, from: beads.map((b, i) => ({ ...neckPos[i] })), pFrom: { x: P.x, y: P.y, tilt: P.tilt }, done: {} };
+  for (const it of items) if (!it.leaving) it.leaving = 0.001;
+  document.body.classList.add('busy');
+  store(CURRENT_KEY, null);
+}
+function updateFinish(dt) {
+  const f = finish; f.t += dt;
+  updateItems(dt);
+  const once = (key, at) => (f.t >= at && !f.done[key]) ? (f.done[key] = true) : false;
+  if (once('clasp', 1.1)) sfx('clasp');
+  if (once('fanfare', 1.2)) { sfx('fanfare'); sparkle(W / 2, f.lay.bail.y, 26, 300); for (const p of f.lay.beads.filter((_, i) => i % 3 === 0)) sparkle(p.x, p.y, 3, 120); }
+  if (once('praise', 1.45)) say(pick(PRAISE));
+  if (once('end', 3.8)) completeNecklace();
+}
+function swingPoint(p, ang, cx, cy) {
+  const c = Math.cos(ang), s = Math.sin(ang), dx = p.x - cx, dy = p.y - cy;
+  return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c, a: (p.a || 0) + ang };
+}
+function drawFinish(g) {
+  const f = finish, k = easeInOut(Math.min(1, f.t / 1.1));
+  const sw = f.t > 1.1 ? 0.06 * Math.sin((f.t - 1.1) * 2.6) * Math.exp(-(f.t - 1.1) * 0.6) : 0;
+  const top = { x: W / 2, y: H * 0.08 };
+  const br = lerp(r, r * f.s, k), bR = lerp(R, R * f.s, k);
+  const pos = beads.map((b, i) => {
+    const a = f.from[i] || f.lay.beads[i], to = swingPoint(f.lay.beads[i], sw, top.x, top.y);
+    return { x: lerp(a.x, to.x, k), y: lerp(a.y, to.y, k), a: angLerp(a.a, to.a, k) };
+  });
+  const pt = swingPoint(f.lay.pendant, sw, top.x, top.y), bail = swingPoint(f.lay.bail, sw, top.x, top.y);
+  const pp = { x: lerp(f.pFrom.x, pt.x, k), y: lerp(f.pFrom.y, pt.y, k) };
+  const bl = { x: lerp(f.pFrom.x, bail.x, k), y: lerp(f.pFrom.y, bail.y, k) };
+  stringThrough(g, [bl, ...pos, ...(k > 0.98 ? [bl] : [])], br);
+  beads.forEach((b, i) => drawBead(g, b, pos[i].x, pos[i].y, pos[i].a, br));
+  drawPendant(g, PENDANTS[pendant].kind, pp.x, pp.y, bR, lerp(f.pFrom.tilt, sw, k), 0.2, deco);
+}
+function completeNecklace() {
+  wall.unshift({ pendant, deco: cleanDeco(deco), beads: beads.map(cleanBead), made: Date.now() });
+  wall = wall.slice(0, MAX_WALL);   // newest first, so this drops the oldest
+  store(WALL_KEY, wall);
+  finish = null; beads = []; items = []; pendant = null; deco = {};
+  document.body.classList.remove('busy');
+  openWall(true);
+}
+
+/* ---- drawing the tray ---- */
+function stringThrough(g, pts, br) {
+  if (pts.length < 2) return;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [w, c] of [[br * 0.24, '#b9832f'], [br * 0.1, '#f6d27f']]) {
+    g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y));
+    g.lineWidth = w; g.strokeStyle = c; g.stroke();
+  }
+}
+function drawItem(g, it) {
+  const p = itemPos(it);
+  if (!p) return;
+  const sc = it.leaving ? 1 - easeOut(it.leaving) : 1;
+  if (sc <= 0.02) return;
+  const rr = r * sc, y = p.y - p.z;
+  if (it.kind === 'bead') drawBead(g, it, p.x, y, p.rot, rr, p.z);
+  else if (it.kind === 'jar') drawJar(g, it, p.x, y, rr * 1.05, p.rot * 0.3, p.z);
+  else if (it.kind === 'drop') drawDrop(g, it, p.x, y, rr * 1.05, p.rot * 0.3, p.z);
+  else drawSheet(g, it, p.x, y, rr * 1.05, p.rot * 0.3, p.z);
+}
+function renderTray() {
+  const g = tg;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.drawImage(felt, 0, 0, W, H);
+  if (finish) {
+    for (const it of items) drawItem(g, it);
+    drawFinish(g);
+  } else {
+    neckPos = beads.map(b => pointAt(b.d));
+    const tailD = beads.length ? beads[beads.length - 1].d + beadLen(beads[beads.length - 1]) * r / 2 + r * 0.5 : R * 0.5;
+    // the string follows the pendant's path to just past the last bead
+    const pts = [{ x: P.x, y: P.y }];
+    let acc = 0, px = P.x, py = P.y;
+    for (const q of trail) {
+      const sl = Math.hypot(q.x - px, q.y - py);
+      if (acc + sl >= tailD) { const e = pointAt(tailD); pts.push(e); break; }
+      acc += sl; px = q.x; py = q.y; pts.push(q);
+    }
+    if (acc < tailD) pts.push(pointAt(tailD));
+    stringThrough(g, pts, r);
+    const end = pts[pts.length - 1];
+    g.fillStyle = '#e2b13c'; g.beginPath(); g.arc(end.x, end.y, r * 0.28, 0, TAU); g.fill();
+    beads.forEach((b, i) => {
+      const p = neckPos[i];
+      if (b.arr < 1) {
+        const k = easeOut(b.arr);
+        drawBead(g, b, lerp(b.fx, p.x, k), lerp(b.fy, p.y, k) - Math.sin(Math.PI * b.arr) * 30, p.a * k, r * (1 + 0.25 * Math.sin(Math.PI * b.arr)), 30 * Math.sin(Math.PI * b.arr));
+      } else drawBead(g, b, p.x, p.y, p.a, r);
+    });
+    // loose beads lie on top of the necklace; flying ones on top of those
+    for (const it of items) if (it.landed || it.leaving) drawItem(g, it);
+    drawPendant(g, PENDANTS[pendant].kind, P.x, P.y, R, P.tilt, 0.2, deco);
+    for (const it of items) if (!it.landed && !it.leaving) drawItem(g, it);
+  }
+  drawSparks(g);
+}
+
+/* ---- the counter and slots ---- */
+const slotCanvases = [];
+for (let i = 0; i < NECKLACE; i++) {
+  const d = document.createElement('div'); d.className = 'slot';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 56;
+  d.appendChild(cv); $('slots').appendChild(d); slotCanvases.push(cv);
+}
+function renderSlots() {
+  slotCanvases.forEach((cv, i) => {
+    const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 56, 56);
+    if (beads[i]) drawBead(g, beads[i], 27, 26, 0, 14);
+  });
+}
+function updateCount(bump) {
+  const n = $('num'); n.textContent = beads.length;
+  if (bump) { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+  renderSlots();
+}
+
+/* ================= screens ================= */
+function startPlay(pi, saved, savedDeco) {
+  pendant = pi; finish = null; items = []; drag = null; deco = cleanDeco(savedDeco);
+  beads = (saved || []).map(b => ({ ...cleanBead(b), arr: 1, d: 0 }));
+  showScreen('play');
+  P.x = W * 0.5; P.y = H * 0.3; P.tilt = 0; P.vt = 0;
+  seedTrail();
+  const t = beadTargets(); beads.forEach((b, i) => { b.d = t[i]; });
+  updateCount(false); saveCurrent();
+  lastThrow = -9;
+  setTimeout(throwBeads, 300);
+}
+// pendant buttons
+PENDANTS.forEach((p, i) => {
+  const kind = p.kind;
+  const b = document.createElement('button');
+  b.className = 'pend'; b.setAttribute('aria-label', DA ? p.kindDa : kind + ' pendant');
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 320;
+  const g = cv.getContext('2d');
+  const R2 = 92, cy = 175, by = cy + (PEND_TOP[kind] - 0.16) * R2;
+  g.lineCap = 'round';
+  for (const [w, c] of [[6, '#b9832f'], [2.5, '#f6d27f']]) {
+    g.beginPath(); g.moveTo(80, 0); g.quadraticCurveTo(150, by - 20, 160, by); g.quadraticCurveTo(170, by - 20, 240, 0);
+    g.lineWidth = w; g.strokeStyle = c; g.stroke();
+  }
+  drawPendant(g, kind, 160, cy, R2, 0);
+  b.appendChild(cv);
+  b.addEventListener('click', () => { ensureAudio(); sfx('pendant'); startPlay(i, null); });
+  $('pendants').appendChild(b);
+});
+function updateWallCount() { $('wall-count').textContent = wall.length; }
+updateWallCount();
+function drawNecklaceThumb(cv, n) {
+  const g = cv.getContext('2d');
+  g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 200, 260);
+  const br = 9, bR = br * 2.3;
+  const lay = loopLayout(n.beads, br, bR, 100, 2, PENDANTS[n.pendant].kind);
+  stringThrough(g, [lay.bail, ...lay.beads, lay.bail], br);
+  n.beads.forEach((b, i) => drawBead(g, b, lay.beads[i].x, lay.beads[i].y, lay.beads[i].a, br));
+  drawPendant(g, PENDANTS[n.pendant].kind, lay.pendant.x, lay.pendant.y, bR, 0, 0.12, cleanDeco(n.deco));
+}
+function openWall(fresh) {
+  const hooks = $('hooks');
+  hooks.textContent = '';
+  wall.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = 'hook' + (fresh && i === 0 ? ' new' : '');
+    b.setAttribute('aria-label', DA ? 'halskæde med et ' + PENDANTS[n.pendant].kindDa : 'necklace with a ' + PENDANTS[n.pendant].kind + ' pendant');
+    const cv = document.createElement('canvas'); cv.width = 400; cv.height = 520;
+    drawNecklaceThumb(cv, n);
+    b.appendChild(cv);
+    b.addEventListener('click', () => {
+      ensureAudio();
+      b.classList.remove('swing', 'new'); void b.offsetWidth; b.classList.add('swing');
+      sfx('jingle');
+    });
+    hooks.appendChild(b);
+  });
+  $('empty').hidden = wall.length > 0;
+  updateWallCount();
+  showScreen('wall');
+  hooks.scrollTop = 0;
+  if (fresh) sfx('jingle');
+}
+$('to-wall').addEventListener('click', () => { ensureAudio(); openWall(false); });
+$('new').addEventListener('click', () => { ensureAudio(); showScreen('pick'); });
+$('throw').addEventListener('click', () => { ensureAudio(); throwBeads(); });
+$('back').addEventListener('click', () => {
+  if (finish) return;
+  if (beads.length) $('leave').hidden = false;
+  else { pendant = null; deco = {}; saveCurrent(); showScreen('pick'); }
+});
+$('stay').addEventListener('click', () => { $('leave').hidden = true; });
+$('go').addEventListener('click', () => {
+  $('leave').hidden = true;
+  beads = []; items = []; pendant = null; deco = {}; saveCurrent();
+  showScreen('pick');
+});
+function showMute() { for (const m of document.querySelectorAll('.mute')) { m.classList.toggle('muted', AC.muted); m.setAttribute('aria-pressed', AC.muted); } }
+showMute();
+for (const m of document.querySelectorAll('.mute')) m.addEventListener('click', () => {
+  AC.muted = !AC.muted;
+  try { localStorage.setItem('nm-muted', AC.muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+  const c = ensureAudio();
+  if (c) AC.master.gain.setTargetAtTime(AC.muted ? 0 : VOLUME, c.currentTime, 0.02);
+  if (AC.muted && 'speechSynthesis' in window) speechSynthesis.cancel();
+  showMute();
+  if (!AC.muted) sfx('pendant');
+});
+document.addEventListener('pointerdown', () => ensureAudio(), { capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (!AC.ctx) return;
+  if (document.hidden) { AC.ctx.suspend().catch(() => {}); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  else AC.ctx.resume().catch(() => {});
+});
+
+/* ================= main loop ================= */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  if (!$('play').hidden && pendant !== null) {
+    if (finish) updateFinish(dt); else updatePlay(dt);
+    updateSparks(dt);
+    if (pendant !== null) renderTray();
+  }
+  requestAnimationFrame(frame);
+}
+// carry on with an unfinished necklace, if there is one
+{
+  const cur = load(CURRENT_KEY, null);
+  if (cur && PENDANTS[cur.pendant] && Array.isArray(cur.beads) && cur.beads.every(validBead) && cur.beads.length < NECKLACE) startPlay(cur.pendant, cur.beads, cur.deco);
+  else showScreen('pick');
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
