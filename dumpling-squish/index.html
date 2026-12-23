@@ -400,13 +400,17 @@ function colorName(p) {
     if (hue === 'red') return tw < 0.35 ? 'light red' : tw < 0.7 ? 'pink' : 'light pink';
     return (tw >= 0.7 ? 'very light ' : 'light ') + hue;
   }
+  // orange and yellow-orange darkened or greyed are brown, as with real paint, and that's what they look like
+  // (red-orange stays itself: darkened, it still reads as red, like rust or brick)
+  if (ks >= 0.1 && (hue === 'orange' || hue === 'yellow-orange')) return tw >= 0.15 ? 'light brown' : ks >= 0.5 ? 'dark brown' : 'brown';
   if (ks >= 0.1 && tw < 0.15) return (ks >= 0.5 ? 'very dark ' : 'dark ') + hue;   // shade
   if (ks >= 0.1) return 'greyish ' + hue;                                         // tone
   return hue;
 }
 /* Danish colour words. colorName gives the English name (the game's rules use it); this turns it into
    Danish. Danish joins light and dark onto the colour ("lyseblå", "mørkegrøn"), but not onto a colour
-   that is already two joined ("lys blågrøn"). "Lyserød" is pink in Danish, so light red stays "lys rød".
+   that is already two joined ("lys blågrøn"), and grey the same way ("gråblå", "grå blågrøn").
+   "Lyserød" is pink in Danish, so light red stays "lys rød".
    A dumpling is "en dumpling", so the colour keeps its basic form: "en lilla dumpling". */
 const DA_HUE = { red: 'rød', 'red-orange': 'rødorange', orange: 'orange', 'yellow-orange': 'gulorange', yellow: 'gul',
   'yellow-green': 'gulgrøn', green: 'grøn', 'blue-green': 'blågrøn', blue: 'blå', 'blue-purple': 'blålilla', purple: 'lilla',
@@ -422,7 +426,7 @@ function daColor(name) {
     return (m[1] ? 'meget ' : '') + word;
   }
   m = name.match(/^greyish (.+)$/);
-  if (m) return 'grålig ' + DA_HUE[m[1]];
+  if (m) return (m[1].includes('-') ? 'grå ' : 'grå') + DA_HUE[m[1]];
   return DA_HUE[name] || name;
 }
 const words = name => DA ? daColor(name) : name;
